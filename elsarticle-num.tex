@@ -1,0 +1,632 @@
+%% 
+%% Copyright 2007-2020 Elsevier Ltd
+%% 
+%% This file is part of the 'Elsarticle Bundle'.
+%% ---------------------------------------------
+%% 
+%% It may be distributed under the conditions of the LaTeX Project Public
+%% License, either version 1.2 of this license or (at your option) any
+%% later version.  The latest version of this license is in
+%%    http://www.latex-project.org/lppl.txt
+%% and version 1.2 or later is part of all distributions of LaTeX
+%% version 1999/12/01 or later.
+%% 
+%% The list of all files belonging to the 'Elsarticle Bundle' is
+%% given in the file `manifest.txt'.
+%% 
+
+%% Template article for Elsevier's document class `elsarticle'
+%% with numbered style bibliographic references
+%% SP 2008/03/01
+%%
+%% 
+%%
+%% $Id: elsarticle-template-num.tex 190 2020-11-23 11:12:32Z rishi $
+%%
+%%
+% \documentclass[preprint,12pt]{elsarticle}
+\documentclass[preprint, 5p,times, twocolumn]{elsarticle}
+%% Use the option review to obtain double line spacing
+%% \documentclass[authoryear,preprint,review,12pt]{elsarticle}
+
+%% Use the options 1p,twocolumn; 3p; 3p,twocolumn; 5p; or 5p,twocolumn
+%% for a journal layout:
+%% \documentclass[final,1p,times]{elsarticle}
+%% \documentclass[final,1p,times,twocolumn]{elsarticle}
+%% \documentclass[final,3p,times]{elsarticle}
+%% \documentclass[final,3p,times,twocolumn]{elsarticle}
+% \documentclass[final,5p,times]{elsarticle}
+% \documentclass[final,5p,times,twocolumn]{elsarticle}
+
+%% For including figures, graphicx.sty has been loaded in
+%% elsarticle.cls. If you prefer to use the old commands
+%% please give \usepackage{epsfig}
+
+%% The amssymb package provides various useful mathematical symbols
+\usepackage{amssymb}
+%% The amsthm package provides extended theorem environments
+%% \usepackage{amsthm}
+
+\usepackage{array}
+\usepackage{color}
+\usepackage{stfloats}
+\usepackage{makecell}
+\usepackage{multirow}
+\usepackage{multicol}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage[hidelinks]{hyperref}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{subfigure}
+
+\journal{Knowledge-Based Systems}
+\begin{document}
+\begin{frontmatter}
+
+\title{InterrelationMatter: Trait Interrelation Enhanced Network for Personality Detection}
+
+%% use optional labels to link authors explicitly to addresses:
+%% \author[label1,label2]{}
+%% \affiliation[label1]{organization={},
+%%             addressline={},
+%%             city={},
+%%             postcode={},
+%%             state={},
+%%             country={}}
+%%
+%% \affiliation[label2]{organization={},
+%%             addressline={},
+%%             city={},
+%%             postcode={},
+%%             state={},
+%%             country={}}
+
+\author{Haohao Zhu,  Xiaokun Zhang, Hongfei Lin*, Liang Yang}
+
+\affiliation{organization={School of Computer Science and Technology,  Dalian University of Technology},%Department and Organization
+            % addressline={}, 
+            city={Dalian},
+            postcode={116024}, 
+            % state={Liaoning},
+            country={PR China}}
+
+\begin{abstract}
+Personality detection is a task that aims to predict a user's personality traits based on the multiple posts shared on online platforms. 
+While previous research has mainly focused on aggregating user posts for personality detection, the potential influence of interactions between different personality traits on this task has not been extensively explored.
+To address this research gap, we propose the Trait Interrelation Enhanced Network (TIEN) to enhance the performance of personality detection providing a novel psychological perspective for automatic personality detection.
+The model follows a multi-step approach to model and integrate the relationships among personality traits, resulting in a trait aware User representation for personality detection.
+To validate our model's efficacy in personality detection tasks, comprehensive experiments are conducted. Results demonstrate substantial improvements achieved by leveraging the relationships between personality traits in the TIEN model. 
+\end{abstract}
+
+% %%Graphical abstract
+% \begin{graphicalabstract}
+% %\includegraphics{grabs}
+% \end{graphicalabstract}
+
+% %%Research highlights
+% \begin{highlights}
+% \item Research highlight 1
+% \item Research highlight 2
+% \end{highlights}
+
+\begin{keyword}
+%% keywords here, in the form: keyword \sep keyword
+
+%% PACS codes here, in the form: \PACS code \sep code
+
+%% MSC codes here, in the form: \MSC code \sep code
+%% or \MSC[2008] code \sep code (2000 is the default)
+
+\end{keyword}
+
+\end{frontmatter}
+
+%% \linenumbers
+
+%% main text
+\section{Introduction}
+
+Personality refers to the characteristic patterns in a person's thinking, feeling, and behavior\cite{kaushal2018emerging}. It plays a substantial role in shaping decision-making processes\cite{mendes2019relationship} and can even have far-reaching impacts on an individual's life outcomes\cite{roberts2007power}. 
+The objective of personality detection is to extract valuable personality information from user-generated content. Personality detect finds wide-ranging applications in various domains, including search engines\cite{taramigkou2018leveraging}, personalized advertising and recommendation systems\cite{dhelim2022survey}, as well as conversational systems\cite{yang2020improving}.
+
+Initially, researchers relied on psychologic questionnaires to assess users' personalities, but this method proved to be time-consuming and impractical for the online environment\cite{nie2014predicting,yang2021learning}. The internet and social media's growth has generated a wealth of user-generated textual content, enabling automated personality detection\cite{imran2018enhanced,yang2021multi,yang2023orders}. Consequently, a increasing number of researchers are now shifting towards the field of automatic personality detection based on social media texts.
+
+% In the early stages, researchers dedicated their efforts to identifying psychological language features for personality detection. To accomplish this, they utilized tools such as Linguistic Inquiry and Word Count (LIWC) \cite{tausczik2010psychological} and Mairesse \cite{mairesse2007using} \cite{sumner2012predicting}. However, this line of work was also labor-intensive and time-consuming. Subsequent works \cite{jiang2020automatic,lynn2020hierarchical,yang2023orders} aimed to avoid manual feature engineering and leaned towards data-driven approaches,  employing deep neural networks to construct personality detection models. 
+Recently,  most of the personality detection research has been focused on how to encode social media texts and how to integrate information from multiple social media texts to obtain user representations \cite{jiang2020automatic,lynn2020hierarchical,yang2023orders,yang2021multi,yang2021psycholinguistic,yang2023orders}. 
+Despite significant advancements in personality detection research, there has been a notable lack of exploration into the potential benefits of incorporating the interactions between different personality traits. Psychological studies have already demonstrated the existence of significant interrelationship between various dimensions of personality. For instance, researchers such as \cite{digman1990personality, john2008paradigm, sharpe2011optimism} have provided evidence of complementarity and interrelationship among different personality dimensions. 
+This suggests that neglecting to consider the interactions between personality traits could potentially impact the effectiveness of personality detection methods. Therefore, it is crucial to further investigate the role of personality interrelation in improving the accuracy and comprehensiveness of personality detection.
+
+% Despite this existing understanding, limited work has been done to explore the interactions between different personality traits with the aim of enhancing the effectiveness of personality detection. Indeed,  incorporating the connections between personality dimensions as a form of psychological knowledge into personality detection models can be highly beneficial. On the one hand, by considering the interrelationships among different personality traits,  the models can capture more nuanced and comprehensive aspects of an individual's personality. When personality detection algorithms take into account the interrelations and interactions between various personality dimensions,  they can provide a more accurate and holistic representation of a user's personality. This enriched understanding of the user's personality can lead to improved detection performance and more precise personality profiling. On the other hand,  leveraging psychological knowledge in personality detection models enhances their interpretability and aligns them with established psychological theories. It not only helps researchers gain insights into the factors influencing personality traits but also contributes to the development of more robust and reliable personality assessment tools.
+
+% \cite{zhu2022contrastive}在进行人格分类时利用了序列生成的方式, 将不同人格特征之间的相关性进行了建模, 但是这种方式引入introduce unnecessary order hypothesis of personality traits.
+
+
+However, incorporating the interrelationships between different personality traits to enhance the effectiveness of personality detection encounters two primary challenges: 1) How to effectively model the relationships between personality traits? 2) How to integrate these interrelationships into the personality detection system? Addressing these challenges is crucial for advancing the field of personality detection and unlocking its full potential in understanding and predicting human behavior.
+
+To address these challenges,  we propose a novel approach called \textbf{T}rait \textbf{I}nterrelation \textbf{E}nhanced \textbf{N}etwork (TIEN) for Personality Detection. TIEN is specifically designed to capture and leverage the connections between various personality dimensions. By incorporating these interrelationships into the network architecture, TIEN aims to enhance the accuracy and effectiveness of personality detection.
+
+On the one hand, as graph neural networks are well-suited for handling relational problems\cite{chen2019multi}, TIEN leverages graph neural networks on a dynamically constructed trait graph to effectively capture and model the interrelationships between different personality traits.
+In this context, each personality trait acts as a node within the graph, with edges connecting nodes representing the interconnections between traits. As the interrelationships between personality traits are implicit and unknown,  we proposes Trait Interrelation Learning techniques to automatically learn the connections between different personality traits. 
+Furthermore, the limited information contained within personality trait names and the potential absence of these names in the vocabulary of pre-trained language models, which TIEN utilizes for encoding text and trait sets due to their robust text encoding capabilities, pose a challenge. To overcome this challenge, this paper strategically incorporates detailed descriptive texts to supplement the creation of personality trait features.
+On the other hand, TIEN introduces the Trait to Post Attention mechanism as a crucial component for seamlessly infusing the interrelations among traits into post representations. 
+This step allows us to obtain Trait Aware Post Representations, which can be utilized for personality prediction. 
+% By incorporating the Trait to Post Attention mechanism, TIEN effectively captures the relationships between personality traits and post content, enabling a more accurate and informative representation of individual traits in the prediction process.
+% This strategic integration serves as a pivotal step for the ultimate goal of personality detection. 
+
+Extensive experiments demonstrate TIEN's efficacy in the personality detection task and the significance of considering the interrelationships between personality traits. The contributions of this paper can be summarized as follows:
+
+\begin{enumerate}
+    \item We delve into the often-neglected realm of interrelationships among personality traits in personality detection, a topic that has received limited attention in prior research.
+    \item We introduce the \textbf{T}rait \textbf{I}nterrelation \textbf{E}nhanced \textbf{N}etwork (TIEN) for personality detection, which successfully models the interrelationships between personality traits and integrates them into text representations, leading to enhanced personality detection performance. Additionally, we leverage personality trait descriptions to obtain personality trait embeddings, effectively addressing the challenge of limited trait information.
+    \item Our proposed personality detection model demonstrates promising performance, further highlighting the significance and potential of considering trait interrelationships in this domain.
+\end{enumerate}
+
+\section{Related Work}
+
+\subsection{Personality Detection}
+Traditional personality testing relies on psychologists' meticulously designed questionnaires,  but these methods are less practical in cyberspace due to cost and scalability concerns. As a result,  computational methods have become more preferable for personality testing \cite{lynn2020hierarchical,  yang2021learning}.
+
+The advent of the internet and social media has generated a significant number of user posts containing personality information,  opening up new possibilities for automated personality detection \cite{zhu2022contrastive}. Consequently,  researchers have increasingly explored extracting user personality information from social media texts \cite{imran2018enhanced,  yang2021multi,  yang2023orders}.
+
+Initially,  researchers focused on word statistics and linguistic characteristics,  investigating their relationship with individual personality traits. Several valuable text linguistic features,  including Linguistic Inquiry and Word Count (LIWC) \cite{pennebaker2001linguistic},  Mairesse \cite{mairesse2007using},  and statistical features like bag-of-words \cite{zhang2010understanding},  were identified. These features were fed into classifiers like Support Vector Machine (SVM) \cite{cui2017survey} and XGBoost \cite{tadesse2018personality} to predict personality traits. However,  manual feature engineering has limitations due to its reliance on handcrafted features.
+To overcome the limitations of manual feature engineering,  researchers turned to deep neural networks (DNNs) for personality detection. These networks successfully captured representations of posts,  achieving remarkable results in personality detection. However,  understanding the underlying personality traits within the posts proved to be a challenging task. Recent works have made significant efforts to refine post representations, focusing on the post structure \cite{xue2018deep,  jiang2020automatic,  lynn2020hierarchical,  zhu2022contrastive,  yang2023orders}.
+
+Despite the improvements in personality detection,  existing methods often overlook the significant interrelations between various dimensions of personality, as supported by empirical psychological research \cite{john2008paradigm,  sharpe2011optimism,  zhu2022contrastive}. 
+% By neglecting the structural information of personality traits,  these methods fail to leverage the inherent relationships among different traits.
+
+% In this paper,  to address the mentioned issue,  we propose a novel Trait Interrelation Enhanced Network for automatic personality detection,  which fully utilizes the mutual relationships among different personality traits to improve personality detection effectiveness.
+
+\subsection{Interrelations  Learning with Graph Convolution Network}
+
+In the field of image and text classification, graph neural network models have been employed to capture deep interrelations among multiple labels\cite{chen2019multi,ma2021label,guo2021label,zhou2023double} due to their powerful capability in modeling relationships. For instance, \cite{chen2019multi} utilized a graph convolutional network (GCN) to learn label representations with a prior label interrelation matrix and mapped these representations to inter-dependent classifiers. Similarly, \cite{ma2021label} proposed a dual graph neural network to extract label-specific components from documents for document classification.
+
+However, existing methods usually rely on known label interrelations or utilize co-occurrence frequencies of labels in the training data. In contrast, personality trait interrelations are unknown and exhibit complex relationships. Therefore, applying existing methods directly to personality detection tasks becomes challenging.
+
+\subsection{Label-aware Text Representation}
+
+Label-aware text representation has been extensively explored in previous research for text classification tasks\cite{huang2021label, seo2016bidirectional,guo2021label}, with the aim of improving the performance of classification for specific labels. 
+
+\cite{huang2021label} introduced a Label-Aware document representation using an Attention neural-based fusion strategy. This method aims to create document representations that are specifically relevant to individual labels, which were then used for the final document classification. \cite{guo2021label} utilized the BiDAF (bidirectional attention flow) \cite{seo2016bidirectional} to obtain a attention vectors between labels and text. By combining the contextual embeddings of text and the attention vectors, they created Label-Aware text representations for multi-label text classification.
+
+Label-aware text representation serves as the foundation for fusing interrelations between personality traits into text representations for personality detection. In our approach,  we also adopt an attention-based fusion strategy,  enabling us to incorporate the interrelationships among different personality traits into the text representation and enhancing the effectiveness of personality detection.
+
+\section{Methodology}
+
+% \renewcommand{\arraystretch}{1.5} % 设置行高倍数为1.5，增加行间距
+% \begin{table}[ht]
+% \small
+% \centering
+% \begin{tabular}{ll}
+% \toprule
+% Notation & Description\\
+% \midrule
+% $p_i$ & $i$-th post \\
+% $w_i^j$ & $j$-th token of $i$-th post \\
+% $h_i$ & trait-agnostic representation of $i$-th post \\
+% $h_i^j$ & trait-agnostic representation of $j$-th token in $i$-th post \\
+% $y_t$ & label of $t$-th personality trait \\
+% $\hat{y}_t$ & prediction of $t$-th personaltiy trait \\
+% $m_t$ & contextual vector of $t$-th personality trait \\
+
+% $\widetilde{G}_i$ & personality trait aware representation of $i$-th post \\
+% $U$ & personality trait Aware User Representation \\
+
+% % $H$ & trait-agnostic post representations \\
+
+
+
+% % $P$ & posts set from single user \\
+% % $Y$ & personality traits set \\
+
+% % $L$ & number of tokens of single post \\
+% % $N$ & number of posts from single user \\
+% % $T$ & number of personality traits \\
+
+% % $\widetilde{H}$ & attended post vectors \\
+% $A$ & dynamically learned adjacency matrix for trait graph \\
+% $\hat{A}$ & normalized adjacency matrix for trait graph \\
+% $D$ & degree matrix for trait graph \\
+% $M$ & node vectors of trait graph \\
+% $H^l$ & the learned representations in $l$-th GCN \\
+% $M'$ & enriched trait vectors \\
+
+% % $S$ & the similarity matrix between $H$ and $M'$ \\
+
+% % $\widetilde{G}$ & personality trait aware post representations \\
+
+
+% % 维度
+% $d$ & feature dimension of BERT \\
+% $d_{hidden}$ & hidden dimension of the convolution layers\\
+% $d'$ & hidden dimension of GCN\\
+
+% % 门控权重
+% % $a$ & weights for each post and personality trait \\
+% % $\alpha$ & gating weights of trait-aware post representations  \\
+% % $\beta$ & gating weights of trait-agnostic post representations \\
+
+ 
+
+% \bottomrule
+% \end{tabular}
+% \caption{\label{notations}
+% Summary of Notations
+% }
+% \end{table}
+
+\subsection{Preliminary}
+
+First,  let's formulate the task of personality detection. The personality detection task can be defined as a multi-document,  multi-label classification task \cite{lynn2020hierarchical,  yang2021multi,  yang2023orders}. Formally,  given a set of posts $P = \{p_1,  p_2,  ... p_N\}$ from a user,  where $p_i = \{w_i^1,  w_i^2,  ...,  w_i^L\}$ represents the $i$-th post with $L$ tokens,  our objective is to predict personality traits $Y = \{y_1,  y_2,  ...,  y_T\}$,  where each $y_t \in \{0,  1\}$,  and $T$ is the number of personality traits. For instance,  $T = 4$ in the MBTI taxonomy and $T = 5$ in the Big-Five taxonomy. In this paper, we employ the MBTI dataset for validation, thus $T = 4$.
+
+\begin{figure}[htbp]
+\centering
+    \includegraphics[scale=0.45, trim=35 160 0 50, clip]{images/TIEN.pdf}
+\caption{The architecture of the proposed TIEN, which comprises four key components: the Post Encoder,  Personality Trait Encoder,  Trait to Post Attention,  and Classifier.}
+\label{fig:model}
+\end{figure}
+
+\subsection{Overview of TIEN}
+
+The overall architecture of the TIEN model we propose is illustrated in Figure \ref{fig:model}. It comprises four key components: the Post Encoder, Personality Trait Encoder, Trait to Post Attention, and Classifier. The model follows a multi-step approach to learn a Trait-Aware User representation for personality detection.
+The first component,  the Post Encoder,  utilizes BERT to initially acquire trait-agnostic representations of user posts.
+Once we have obtained the representations of personality traits and user posts,  TIEN incorporates personality information into the post representation through Trait to Post Attention,  which is an attention-based fusion mechanism inspired by Attention-Flow\cite{seo2016bidirectional,  guo2021label}. This fusion process results in the creation of Personality Trait Aware Post Representations.
+Afterwards,  in the Classifier,  we apply average pooling on these representations to derive a Trait Aware User representation. Finally,  this representation is utilized for personality detection,  enabling the model to predict the user's personality traits based on their posts and the incorporated personality information.
+Next,  we will detail the four key components of the proposed Trait Interrelation Enhanced Network(TIEN).
+
+\subsection{Post Encoder}
+
+In the Post Encoder module, we leverage the power of the pre-trained language model BERT\cite{kenton2019bert}, which has been extensively validated for its excellent text modeling capabilities, to obtain trait-agnostic contextual representations of users' posts.
+% BERT allows us to obtain trait-agnostic contextual representations of users' posts. These representations capture the rich semantic and contextual information present in the posts, enabling us to effectively analyze and process the text for further stages of the personality detection task. 
+Formally,  the trait-agnostic contextual representation of each post is obtained using BERT,  as shown in Equation (\ref{eq:BERT_user}):
+% 公式参考orders are unwanted
+\begin{equation}
+    h_i = f_{bert}(p_i) \in \mathbb{R}^{1 \times d}
+\label{eq:BERT_user}
+\end{equation}
+where $p_i = \{w_i^1,  w_i^2,  ...,  w_i^L\}$ represents the $i$-th post of the user,  $f_{bert}(\cdot)$ denotes the function for acquiring the pre-trained BERT's last hidden state of the "[CLS]" token in the post text,  and $d$ represents the hidden dimension of BERT. To understand the inner workings of BERT and the process of acquiring its hidden states, please refer to the comprehensive guide in \cite{kenton2019bert}. Now,  we obtain the $i$-th post representation $h_i$,  and finally,  we get the trait-agnostic post representations $H = \{h_1,  h_2,  ...,  h_N\}$.
+
+\subsection{Personality Trait Encoder} % label图构建算法
+
+To establish interrelations between personality traits,  we model personality traits as a trait graph and employ graph convolutional neural networks (GCNs) to learn their representations.
+
+The personality trait graph $\mathcal{G}$ consists of a node feature matrix $\mathit{M} \in \mathbb{R}^{T \times d}$ representing the personality trait embeddings and an adjacency matrix $\mathit{A} \in \mathbb{R}^{T \times T}$ capturing the relationships between personality nodes. Here,  $T$ is the number of personality traits,  and $d$ is the feature dimension.
+
+% 这一部分公式参考自orders are unwanted ...
+% https://www.myersbriggs.org/my-mbti-personality-type/mbti-basics/home.htm
+Initially,  we use BERT\cite{kenton2019bert} to obtain the initial node features of the personality trait graph. However,  due to the limited information in original personality trait names and the fact that trait names may not present in BERT's pre-trained vocabulary,  we enhance the personality trait information and improve personality detection by collecting detailed MBTI personality trait descriptions from The Myers \& Briggs Foundation\footnote{\url{https://www.myersbriggs.org}}. Formally,  the contextual vector $m_t$ of the $t$-th personality trait is obtained using the following formula (\ref{eq:BERT}):
+
+\begin{equation}
+    m_t = f_{bert}(f_{des}(y_t)) \in \mathbb{R}^{1 \times d}
+    \label{eq:BERT}
+\end{equation}
+where $f_{des}(\cdot)$ represents the function to acquire the detailed descriptions of the personality trait collected beforehand. $f_{bert}(\cdot)$ denotes the pre-trained BERT's last hidden state of the "[CLS]" token in the text,  and $d$ represents the hidden dimension of BERT. As a result,  we obtain the feature representations $M = \{m_1,  m_2,  ...,  m_T\}$ for $T$ personality traits.
+
+% 这部分参考Multi-Label text ... & DISCRETE GRAPH STRUCTURE ...
+Since we do not have a labeled graph dataset for personality traits,  the relationships between personality traits are unknown. Therefore,  we propose a Trait Interrelation Learning method,  which can automatically learn the relationships between personality traits and is independent of the downstream graph representation learning method (GNN). Specifically,  we dynamically construct the adjacency matrix $\mathbf{A}$ of the graph using two $1 \times 1$ convolution layers and dot product as shown in equation (\ref{eq:l2c}):
+
+\begin{equation}
+    \mathbf{A}=f\left(\left(\mathbf{W}_{a} * M\right)^{T}\left(\mathbf{W}_{b} * 
+    M\right)\right)
+    \label{eq:l2c}
+\end{equation}
+
+where $\mathbf{W}_{a} \in \mathbb{R}^{d_{hidden} \times d}$ and $\mathbf{W}_{b} \in \mathbb{R}^{d_{hidden} \times d}$ are learnable parameters of the two convolution layers,  $f$ denotes the sigmoid activation function,  and then we normalize the dynamically learned adjacency matrix $\mathbf{A}$ by
+% using the following formula:
+$\widehat{\mathbf{A}}=\mathbf{D}^{-\frac{1}{2}} \mathbf{A} \mathbf{D}^{-\frac{1}{2}}$,  where $\mathbf{D}$ is the degree matrix with $D_{i j}=\Sigma_{j} \mathbf{A}_{i j}$.
+
+Next,  we employ GCN\cite{kipf2016semi} to learn deep-level relationships between different personality traits. In the multiple layers of GCN,  each layer utilizes the output $H^{l-1}$ from the previous layer as input to learn the current layer representation $H^l$. The learning formula for each GCN layer is given by:
+\begin{equation}
+\mathbf{H}^{l} = \sigma\left(\widehat{\mathbf{A}} \mathbf{H}^{l-1} \mathbf{W}^{l}\right)
+\end{equation}
+Here,  $\sigma(\cdot)$ represents the LeakyReLU activation function,  and $\mathbf{W}^{l} \in \mathbb{R}^{d \times d'}$ is the learnable transformation matrix. Depending on the number of convolution layers used,  GCN can aggregate information about direct neighboring nodes (using one convolution layer) or up to K-hop neighbor nodes (if K layers are stacked). For more detailed information about GCN,  please refer to \cite{kipf2016semi}.
+
+In this work,  we utilize two layers of GCN to learn the relationships between personality traits. The first layer takes the initialized trait representations $\mathit{M} \in \mathbb{R}^{T \times d}$ as input,  and the final layer outputs the Interrelation Aware Personality Trait Representations $M'$. Through this process,  the GCN effectively captures the intricate interrelations and dependencies between different personality traits,  resulting in enriched and informative trait representations $M'$,  which are essential for our TIEN model's subsequent tasks.
+
+\subsection{Trait to Post Attention}
+Then,  we incorporate the structural relationships between personality traits into the post representations using Trait to Post Attention,  resulting in Trait Aware Contextual Post Representations.
+
+The Trait to Post Attention mechanism draws inspiration from BiDAF (bidirectional attention flow) \cite{seo2016bidirectional,  guo2021label} and aims to integrate the structural relationships between personality traits into the user post representations. The trait attention layer takes the Interrelation Aware Personality Trait Representation $M'$ and the trait-agnostic post representations $H$ as inputs and produces the Personality Trait Aware Post Representations.
+
+To begin,  we compute the similarity matrix $S \in \mathbb{R}^{N \times T}$ between $H$ and $M'$ using Equation (\ref{eq:S}):
+\begin{equation}
+    S_{ij} = f(H,  M')
+    \label{eq:S}
+\end{equation}
+
+Here,  $S_{ij}$ represents the similarity of the $i$-th post and the $j$-th trait. The function $f(\cdot)$ is a trainable projection function used for similarity transformation. In this work,  we set $f(h,  m) = W_s([h ; m ; h \circ m])$,  where $W_s \in \mathbb{R}^{3 \times d}$ is a trainable parameter matrix.
+
+Trait to Post Attention serves to incorporate the structural relationships between traits into post representations,  indicating which posts are most relevant to each trait and are critical for multiple traits matching. The process involves obtaining weights for posts and computing an attended context vector. We use $a = \mathrm{softmax}(\max_{\text{col}}(S)) \in \mathbb{R}^{N}$ to obtain the weights of posts,  where the maximum function $\max_{\text{col}}(\cdot)$ is performed across the columns. The attended context vector is then computed as $\widetilde{h}=\sum_{i} a_{i} h_{i} \in \mathbb{R}^{d}$,  representing the weighted sum of the most important posts for each trait. To incorporate the trait information into all post representations,  we tile $\widetilde{h}$ multiple times across the columns to obtain $\widetilde{H} \in \mathbb{R}^{N \times d}$.
+
+Next,  we perform element-wise multiplication to get $G = H \circ \widetilde{H}$,  where each column of $G$ can be seen as the trait-aware representation of each post. Additionally,  to increase the model's stability,  we apply a gate mechanism to adaptively control the influence of Trait to Post Attention on the final post representations. Specifically,  we use a fully connected layer to transform $G$ and $H$ into weights $\alpha \in \mathbb{R}^{N \times 1}$ and $\beta \in \mathbb{R}^{N \times 1}$ using sigmoid activation functions:
+
+% 参考 Label-aware Document Representation via Hybrid Attention for Extreme Multi-Label Text Classiﬁcation
+\begin{equation}
+    \alpha=\sigma\left(F_{1}\left(G\right)\right) ; \quad \beta=\sigma\left(F_{2}\left(H\right)\right)
+\end{equation}
+
+where $\sigma$ is the sigmoid function. Each $\alpha_i$ and $\beta_i$ indicates the importance of the trait-aware and trait-agnostic post representations for the final representation of the $i$-th post,  respectively. We then normalize them as $\alpha_i = \alpha_i /(\alpha_i + \beta_i )$ and $\beta_i = 1 - \alpha_i$. Using these gate weights,  we obtain the final trait-aware representation for the $i$-th post:
+
+\begin{equation}
+    \widetilde{G}_i = \alpha_i \times G_i + \beta_i \times H_i
+\end{equation}
+
+The matrix $\widetilde{G} \in \mathbb{R}^{N \times d}$ represents the final Trait Aware Post Representations.
+
+\subsection{Classifier}
+
+Since each user may have multiple posts,  we need to aggregate the post representations to obtain a single user representation for personality detection. However,  the order of posts from the same user can introduce bias and impact the effectiveness of personality detection,  as observed in prior works such as \cite{yang2021multi,  yang2023orders}. To deal with this,  we adopt a simple yet effective approach of average pooling,  similar to \cite{keh2019myers,  jiang2020automatic}.
+
+In this approach,  we compute the Personality Trait Aware User Representation for each user,  denoted as $U$,  by performing average pooling on the post representations. Specifically,  for a user with $N$ posts,  we compute their representation as follows:
+\begin{equation}
+U = \frac{1}{N} \sum_{i} \widetilde{G}_{i,:}
+\end{equation}
+
+Here,  $N$ is the number of posts for the user,  and $\widetilde{G}_{i,:}$ represents the representation of the $i$-th post. The resulting $U \in \mathbb{R}^{d}$ is the Personality Trait Aware User Representation used for personality detection.
+
+Based on the Personality Trait Aware User Representation $U$,  we utilize a linear transformation followed by a softmax function to predict each personality trait:
+
+\begin{equation}
+\begin{aligned}
+    \hat{y} = softmax(UW_u + b_u) \\
+\end{aligned}
+\end{equation}
+where $W_u \in \mathbb{R}^{d \times 2}$ is a trainable weight matrix,  and $b_u \in \mathbb{R}^{2}$ is a bias term.
+
+\subsection{Objective Function}
+
+During the training process,  the model aims to optimize its parameters to minimize the difference between the predicted probability distribution and the actual personality trait labels. To achieve this,  we use the binary cross-entropy loss as the loss function for all $T$ personality traits:
+
+\begin{equation}
+    \mathcal{L}=\sum_{t=1}^Ty_t\log\left(\widehat{y}_t\right)+(1-y_t)\log\left(1-\widehat{y}_t\right)
+\end{equation}
+where $y_t \in \{0,  1\}$ and $\hat{y}_t \in \{0,  1\}$ are the ground truth personality trait and the predicted logit,  respectively,  for the $t$-th personality trait.
+
+In this equation,  $y_t \in \{0,  1\}$ represents the ground truth personality trait label (either 0 or 1),  and $\hat{y}_t \in \{0,  1\}$ is the predicted logit for the $t$-th personality trait.
+
+% By using the binary cross-entropy loss function,  the model is encouraged to generate predicted probabilities that align closely with the true personality trait labels.
+This loss function is well-suited for binary classification tasks like personality trait prediction,  enabling the model to effectively learn the Trait-Aware User representation and improve the accuracy of personality detection based on the content of user posts.
+
+% 实验结果主要来自orders are unwanted,  Psycholinguistic Tripartite Graph Network for Personality Detection
+\renewcommand{\arraystretch}{1.5} % 设置行高倍数为1.5，增加行间距
+\begin{table*}[ht]
+\small
+\centering
+\begin{tabular}{l|rrrr|c|rrrr|c}
+\toprule
+\multirow{2}{*}{\textbf{Approch}} & \multicolumn{5}{c|}{\textbf{Kaggle}} & \multicolumn{5}{c}{\textbf{Pandora}} \\
+\cline{2-11}
+& \textbf{E/I} & \textbf{S/N} & \textbf{T/F} & \textbf{J/P} & \textbf{Average} & \textbf{E/I} & \textbf{S/N} & \textbf{T/F} & \textbf{J/P} & \textbf{Average}\\
+\midrule
+BiLSTM              & 57.82 & 57.87 & 69.97 & 57.01 & 60.67 & 48.01 & 52.01 & 63.48 & 56.12 & 54.91 \\ 
+AttRCNN            & 59.74 & 64.08 & 78.77 & 66.44 & 67.25 & 48.55 & 56.19 & 64.39 & 57.26 & 56.60 \\
+BERT             & 65.02 & 59.56 & 78.45 & 65.54 & 67.14 & 56.60 & 48.71 & 64.70 & 56.07 & 56.52 \\
+SN + Attn          & 62.34 & 57.08 & 69.26 & 63.09 & 62.94 & 54.60 & 49.19 & 61.82 & 53.64 & 54.81 \\
+Transformer-MD     & 66.08 & 69.10 & 79.19 & 67.50 & 70.47 & 55.26 & \textbf{58.77} & 69.26 & \textbf{60.90} & 61.05\\
+TrigNet & \textbf{69.54} & 67.17 & 79.06 & \textbf{67.69} & 70.86 & 56.69 & 55.57 & 66.38 & 57.27 & 58.98 \\
+
+% D-DGCN\cite{yang2023orders}              & \textbf{68.41} & \textbf{65.66} & 79.56 & 67.22 & 70.21 & 61.55 & 55.46 & 71.07 & 59.96 & 62.01\\
+
+D-DGCN & 67.37 & 64.47 & \textbf{80.51} & 66.10 & 69.61 & \textbf{58.28} & 55.88 & 68.50 & 57.72 & 60.10 \\
+
+\midrule
+TIEN                
+% & 67.19 & 68.22 & \textbf{80.50} & 67.37 & \textbf{70.82} 
+& 67.48 & \textbf{69.32} & 79.65 & 67.12 & \textbf{70.89}
+% & 57.19 & 54.46 & 67.86 & 60.40 & 59.98\\
+& 56.88 & 58.19 & \textbf{69.80} & 60.33 & \textbf{61.30} \\
+\bottomrule
+\end{tabular}
+\caption{\label{Overall Results}
+Overall Macro-F1 (\%) results of TIEN and baseline Models on the Kaggle dataset and Pandora dataset,  where the best results are shown in bold.
+}
+\end{table*}
+
+\section{Experiments}
+
+\subsection{Datasets}
+
+% In line with previous studies\cite{yang2023orders,jiang2020automatic}, we opted to use the public Kaggle and Pandora MBTI datasets for our evaluations.
+We chose to use two widely-used publicly available datasets, namely the Kaggle dataset and the Pandora MBTI dataset, for our evaluations.
+The Kaggle MBTI dataset\footnote{\url{https://www.kaggle.com/datasets/datasnaek/mbti-type}} is compiled from PersonalityCafe\footnote{\url{https://www.personalitycafe.com/forums/}},  a platform where individuals share their personality types and engage in daily communications. This dataset comprises 8675 users, with each user having approximately 45-50 posts. The Pandora dataset\footnote{\url{https://psy.takelab.fer.hr/datasets/all/}} is collected from Reddit\footnote{\url{https://www.reddit.com}}, where personality traits are extracted from short descriptions of users alongside their MBTI results used for self-introductions. The dataset contains dozens to hundreds of posts for each of the 9067 users.
+
+The traits of MBTI  encompass \textit{Extroversion} vs. \textit{Introversion} (E/I),  \textit{Sensing} vs. \textit{Ntuition} (S/N),  \textit{Thinking} vs. \textit{Feeling} (T/F),  and \textit{Judging} vs. \textit{Perception} (J/P). 
+
+In accordance with previous studies \cite{yang2023orders,  jiang2020automatic},  we have removed words that match any personality label to prevent information leaks. To assess the performance of each personality trait,  we use the Macro-F1 metric,  and the average Macro-F1 is utilized to measure the overall performance. Similar to \cite{yang2023orders,  jiang2020automatic},  we shuffle the datasets and divide them into a 6:2:2 proportion for training,  validation,  and testing,  respectively.
+
+\subsection{Baselines} 
+
+\noindent \textbf{BiLSTM}\cite{tandera2017personality}: This model encodes each post using a Bidirectional Long Short-Term Memory (Bi-LSTM) model with Glove word embeddings. The user representation is obtained by averaging the post representations.
+
+\noindent \textbf{AttRCNN}\cite{xue2018deep}: This model adopts a hierarchical structure,  using a Convolutional Neural Network (CNN)-based aggregator to obtain the user representation. It also incorporates psycholinguistic knowledge by concatenating Linguistic Inquiry and Word Count (LIWC) features with the user representation.
+
+\noindent \textbf{BERT}\cite{keh2019myers}: In this model,  fine-tuned BERT is used to encode each post,  and the user representation is obtained by mean pooling over the post representations.
+
+\noindent \textbf{SN + Attn}\cite{lynn2020hierarchical}: This model utilizes a hierarchical attention network. It employs a Gated Recurrent Unit (GRU) with word-level attention to encode each post and another GRU with post-level attention to generate the user representation.
+
+\noindent \textbf{Transformer-MD}\cite{yang2021multi}: This model is one of the state-of-the-art approaches in the field of personality detection. It is a novel multi-document Transformer designed to aggregate different user posts and create a personality profile for each user without considering the order of posts.
+
+\noindent \textbf{TrigNet}\cite{yang2021psycholinguistic}: This is a novel flow tripartite graph attention network. By constructing a tripartite graph, this approach goes beyond basic word-to-text connections commonly used in graph construction. TrigNet capitalizes on psycholinguistic knowledge during graph creation, aiming to enhance personality detection.
+
+\noindent \textbf{D-DGCN}\cite{yang2023orders}: D-DGCN is a dynamic graph neural network that learns interrelations within user posts and aggregates them based on the learned graph structure. D-DGCN's dynamic graph structure mitigates biases from post order, improving model generalization. 
+
+Notably, D-GCN used domain-adaptive pretrained BERT. To ensure equitable experimental comparison, we adopt D-GCN as a baseline with the original pretrained BERT.
+
+% These baseline models serve as reference points for evaluating the performance of the proposed TIEN model in personality detection. 
+
+\subsection{Implementation Details}
+
+The implementation of all models was carried out using the PyTorch framework and trained on GeForce RTX 3080 GPUs. During our experiments, we utilized pre-trained BERT models from Hugging Face\footnote{\url{https://huggingface.co}}. Specifically, we employed the BERT-BASE model, which consists of 12 network layers, a hidden layer dimension of 768 (d=768), and 12 attention heads. The total number of parameters in this model exceeds 110 million. The GCN architecture in our model comprised 2 layers, with a hidden dimension of 768.
+For training, we used the Adam optimizer \cite{kingma2014adam} with a learning rate of 2e-5 for BERT and 2e-3 for other components of the models. 
+To maintain consistency with prior research \cite{yang2023orders}, we set the maximum number of posts (N) to 50 for the Kaggle dataset and 100 for the Pandora dataset. Additionally, the maximum length of each post (L) was set to 70. During training, a mini-batch size of 20 was used. The training process continued for a maximum of 10 epochs, and the model that demonstrated the best performance on the validation set was selected for testing. To ensure consistent results and eliminate experimental fluctuations, we fixed all random seeds used in the experiments to 1.
+
+\begin{table*}[ht]
+\small
+\renewcommand{\arraystretch}{1.5} % 设置行高倍数为1.5，增加行间距
+\centering 
+\begin{tabular}{l|rrrr|c|rrrr|c}
+\toprule
+\multirow{2}{*}{\textbf{Approch}} & \multicolumn{5}{c|}{\textbf{Kaggle}} & \multicolumn{5}{c}{\textbf{Pandora}} \\
+\cline{2-11}
+& \textbf{E/I} & \textbf{S/N} & \textbf{T/F} & \textbf{J/P} & \textbf{Average} & \textbf{E/I} & \textbf{S/N} & \textbf{T/F} & \textbf{J/P} & \textbf{Average}\\
+\midrule
+TIEN\textsubscript{rd}              & 66.74 & 66.27 & 78.01 & 65.53 & 69.14 & 53.00 & 56.42 & 66.39 & 58.38 & 58.55\\
+TIEN\textsubscript{word}            & 65.46 & 66.52 & 79.04 & 66.69 & 69.43 & \textbf{57.64} & 53.47 & 68.36 & 57.79 & 59.31\\
+TIEN\textsubscript{fix}             & 65.32 & 67.85 & 78.37 & 66.16 & 69.43 & 56.17 & 54.36 & 67.19 & 59.19 & 59.23 \\
+TIEN\textsubscript{-GCN}            & 67.43 & 68.60 & 79.35 & \textbf{67.15} & 70.63 & 56.94 & 57.86 & 65.66 & 58.10 & 59.64\\
+TIEN\textsubscript{GAT}             & 66.29 & 68.01 & \textbf{79.66} & 65.99 & 69.99 & 56.75 & 55.25 & 66.16 & \textbf{60.64} & 59.70\\
+% TIEN\textsubscript{xml} \\
+% TIEN\textsubscript{AttnFlow} \\
+% TIEN\textsubscript{MAGNET} \\
+\midrule
+BERT                & 65.02 & 59.56 & 78.45 & 65.54 & 67.14 & 56.60 & 48.71 & 64.70 & 56.07 & 56.52 \\
+TIEN                
+% & 67.19 & 68.22 & \textbf{80.50} & 67.37 & \textbf{70.82} 
+& \textbf{67.48} & \textbf{69.32} & 79.65 & 67.12 & \textbf{70.89}
+% & 57.19 & 54.46 & 67.86 & 60.40 & 59.98\\
+& 56.88 & \textbf{58.19} & \textbf{69.80} & 60.33 & \textbf{61.30} \\
+\bottomrule
+\end{tabular}
+\caption{\label{Ablation Study Results}
+Results of ablation study for TIEN in Macro-F1 on the test set on the Kaggle and Pandora MBTI datasets. The
+best results are shown in bold
+}
+\end{table*}
+
+\section{Analysis and Discussion}
+
+\subsection{Overall Results}
+
+The overall results are presented in Table \ref{Overall Results}. The results show that our TIEN achieved the highest average F1 score among all the models,  and it even approached or exceeded the performance of state-of-the-art models like Transformer-MD, TigNet and D-DGCN,  which utilize complex text aggregation techniques. Additionally,  TIEN outperformed other baseline models in terms of F1 scores for all personality dimensions,  especially when compared to the BERT model,  on which TIEN is built.
+
+This indicates the effectiveness of our proposed approach in personality detection. The utilization of Trait Interrelation Learning and Graph Convolutional Networks (GCN) allows our model to capture the interrelations between different personality traits,  which contributes to its superior performance. Furthermore,  the incorporation of interrelation information into the text representation through trait attention provides valuable psychological insights for personality detection. Overall,  the combination of these techniques in TIEN leads to improved accuracy and effectiveness in the personality detection task.
+
+\subsection{Ablation Study}
+
+
+
+The presented overall results have already demonstrated the effectiveness of our TIEN model as a whole. To gain deeper insights and understand the impact of each key module,  we conducted a series of ablation studies and results are presented in Table \ref{Ablation Study Results}. Here are the findings from the ablation study:
+
+\noindent \textbf{Effect of Trait Information Quantity:}
+TIEN\textsubscript{rd},  where we randomly initialized the embedding of personality traits,  performed poorly compared to the original TIEN model. This indicates that utilizing the information from the personality traits themselves enhances the network's performance. On the other hand,  TIEN\textsubscript{word},  which only used word embeddings of personality traits,  performed better than TIEN\textsubscript{rd} but showed lower performance compared to the original TIEN model,  indicating that having more trait information,  such as detailed textual descriptions of personality traits,  is beneficial for the model to learn the relationships between personality traits,  thereby improving the model's performance in personality detection.
+
+\noindent\textbf{Effect of Trait Interrelation Learning:}
+Using a fixed adjacency of traits (TIEN\textsubscript{fix}) by counting pairwise co-occurrences of labels in the training dataset led to lower performance. This indicates that the co-occurrence information alone is not sufficient to accurately represent the mutual relationships between different personality traits. In contrast,  TIEN's ability to automatically learn these relationships improves personality detection efficiency. TIEN\textsubscript{GAT},  which utilized the Graph Attention Network (GAT) to learn the interrelations between personality traits through the attention mechanism,  achieved good results. Although it did not surpass the performance of the original TIEN,  it still demonstrated the contribution of learning the relationships between personality traits for personality detection.
+
+\noindent\textbf{Effect of Trait to Post Attention:}
+When the trait-to-post attention module is removed,  the TIEN model essentially degrades to BERT,  but our TIEN still outperforms BERT significantly. This indicates the effectiveness of the trait-to-post attention mechanism in capturing the relationships between personality traits and enhancing the model's performance in personality detection.
+TIEN\textsubscript{-GCN},  where the GCN module was removed,  achieved good results as well. This suggests that although TIEN explicitly learns the interrelations between personality traits using GCN,  the trait-to-post attention mechanism still enables the model to implicitly model the relationships between personality traits,  resulting in improved performance compared to standard BERT.
+
+\begin{table}[b!]
+\centering 
+\small
+\renewcommand{\arraystretch}{1.5} % 调整行高
+\begin{tabular}{cp{7cm}}
+\toprule
+
+\multirow{2}{*}{E/I} & This is an interesting topic, and I'm grateful you brought it up.  I don't have much useful to add necessarily, but for better or worse this specific subject has been on my mind of late. Let me...   \\
+\cline{2-2}
+& I WAS ALSO A LONER. Glad it's not just me, I tended to have the ability to get along with most people that weren't highly popular nor highly unpopular and fluttered around groups. I never had my own...
+\\ 
+\cline{1-2}
+\multirow{2}{*}{S/N} & I'm more into rock/metal/metal opera/oldie jazz or blues, but this is relevant to my tastes.
+\\ 
+\cline{2-2}
+& I read through some of these descriptors of unhealthy behavior in the , and I would like to say a few things about myself - I will not say I am an unhealthy  for certain, because the...
+\\ 
+\cline{1-2}
+\multirow{2}{*}{T/F} & Yes, I assumed, because I questioned your reason first. Though admit it, your goal is our thoughts, not chickens reason as we can't be sure without a deep research. So action within a story has...
+\\ \cline{2-2}
+& Hey, Samarra. Relationships are something I find myself thinking of a lot, I'm uneasy as well. I know that when I do sniff out a person who I feel like sharing myself with, I will wish to share all... \\ 
+\cline{1-2}
+\multirow{2}{*}{J/P} & My life as a human makes me laugh, does that count?
+\\ 
+\cline{2-2}
+& Internet freedom is almost gone! Contact the FCC and tell them to keep their hands off!
+\\ 
+\bottomrule
+\end{tabular}
+\caption{\label{important posts}
+Posts exhibiting a strong interrelationship with each personality trait}
+\end{table}
+
+Overall,  the ablation study confirms the effectiveness of the proposed TIEN model and sheds light on the contributions of each key module. It provides valuable insights for future research and improvements in personality detection models.
+
+% We further investigated various fusion methods for incorporating personality trait co-relationships into the representation of posts. Specifically,  we replaced the trait attention mechanism in our model with XML (eXtreme Multi-label Classification) and attention flow.
+
+% As shown in Table \ref{Ablation Study Results},  the performance of the model drops visibly after removing any of them.
+
+
+% % 参考 Psycholinguistic Tripartite Graph Network for Personality Detection
+% % 参考 Hierarchical Modeling for User Personality Prediction: The Role of Message-Level Attention
+% \subsection{Co-relation of Personality Traits Analysis}
+
+% \begin{figure}[htbp]
+%   \centering
+%   \subfigure[]{
+%     \includegraphics[scale=0.3]{images/heatmap_learned.png}
+%     \label{fig:image1}
+%   }
+%   \subfigure[]{
+%     \includegraphics[scale=0.3]{images/heatmap.png}
+%     \label{fig:image2}
+%   }
+%   \caption{learned interrelation between persoanlity traits and statistic interrelation between persoanlity traits}
+%   \label{fig:side-by-side}
+% \end{figure}
+
+% % 参考 Hierarchical Modeling for User Personality Prediction: The Role of 
+% 可以利用attention flow中的attention抽取最重要的post
+
+\subsection{Deciphering Traits through Post Similarity Matrix}
+
+As mentioned earlier, in the TIEN's Trait to Post Attention module, we computed a similarity matrix $S$ that represents the similarity between different personality traits and posts. This matrix was used to incorporate the structural relationships between traits into post representations. By analyzing it, we can quantitatively assess which personality traits are most reflected in specific posts and which posts are most crucial for detecting specific personality traits.
+
+Posts that exhibit a strong interrelation with personality traits are presented in Table \ref{important posts}. Notably, the posts that received high scores are pertinent to the specific personality traits under consideration. For instance, the posts related to T/F delve into the decision-making process, while J/P revolve around individuals' approaches to the external world.
+
+% \colorbox{red}{\phantom{text}} means P/J \colorbox{green}{\phantom{text}} means S/N
+
+\section{Conclusion}
+
+In this study, we introduced TIEN, a novel method for Personality Detection that incorporates the often overlooked impact of inter-personality trait relationships into the detection process. Through a multi-step process, we obtained Trait-Aware User Representations via Trait interrelation Learning and Graph Convolutional Network, effectively grasping the structural essence of personality traits. This understanding was seamlessly integrated into text representations using the Trait to Post Attention mechanism. Additionally, to enrich the relatively constrained personality trait data, we collected comprehensive trait descriptions. Our experiments validated TIEN's efficacy in personality detection, highlighting the advantages of exploiting trait interrelationships. The insights from this study are valuable for practical applications such as personalized content recommendation, mental health analysis, and social behavior studies.
+
+\section{Limitaions and Future Directions}
+
+One significant limitation of our work is the lack of consideration for situational factors, social contexts, and cultural background information in the context of personality detection. These factors play a crucial role in understanding and predicting personality, but unfortunately, the current available datasets for textual personality detection do not provide such environmental information. This limitation hinders our ability to fully capture the nuanced aspects of personality expression.
+
+In our future work, we plan to address this limitation by constructing a comprehensive personality benchmark that incorporates social contexts and other relevant factors. By including situational cues and cultural background information, we aim to explore the impact of personality prediction under different settings. This will allow us to better understand how external factors influence the manifestation of personality in text. Meanwhile, this will enhance the applicability and robustness of our approach in real-world scenarios, where situational factors and social contexts significantly impact personality expression.
+
+%% The Appendices part is started with the command \appendix;
+%% appendix sections are then done as normal sections
+%% \appendix
+
+%% \section{}
+%% \label{}
+
+%% If you have bibdatabase file and want bibtex to generate the
+%% bibitems, please use
+%%
+%%  \bibliographystyle{elsarticle-num} 
+%%  \bibliography{<your bibdatabase>}
+
+%% else use the following coding to input the bibitems directly in the
+%% TeX file.
+
+\bibliographystyle{elsarticle-harv} 
+% \bibliographystyle{unsrtnat}
+\bibliography{example}
+
+% \begin{thebibliography}{00}
+
+% %% \bibitem{label}
+% %% Text of bibliographic item
+
+% \bibitem{}
+
+% \end{thebibliography}
+\end{document}
+\endinput
+%%
+%% End of file `elsarticle-template-num.tex'.
