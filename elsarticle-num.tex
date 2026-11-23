@@ -62,11 +62,14 @@
 \usepackage{caption}
 \usepackage{subfigure}
 
+\usepackage{CJKutf8}      % 中文支持
+
 \journal{Knowledge-Based Systems}
 \begin{document}
+\begin{CJK}{UTF8}{gbsn} 
 \begin{frontmatter}
 
-\title{InterrelationMatter: Trait Interrelation Enhanced Network for Personality Detection}
+\title{标题待定}
 
 %% use optional labels to link authors explicitly to addresses:
 %% \author[label1,label2]{}
@@ -84,7 +87,7 @@
 %%             state={},
 %%             country={}}
 
-\author{Haohao Zhu,  Xiaokun Zhang, Hongfei Lin*, Liang Yang}
+\author{Haohao Zhu, Xiaokun Zhang, Youlin Wu, Zewen Bai, Junyu Lu, Liang Yang, Hongfei Lin*}
 
 \affiliation{organization={School of Computer Science and Technology,  Dalian University of Technology},%Department and Organization
             % addressline={}, 
@@ -94,11 +97,7 @@
             country={PR China}}
 
 \begin{abstract}
-Personality detection is a task that aims to predict a user's personality traits based on the multiple posts shared on online platforms. 
-While previous research has mainly focused on aggregating user posts for personality detection, the potential influence of interactions between different personality traits on this task has not been extensively explored.
-To address this research gap, we propose the Trait Interrelation Enhanced Network (TIEN) to enhance the performance of personality detection providing a novel psychological perspective for automatic personality detection.
-The model follows a multi-step approach to model and integrate the relationships among personality traits, resulting in a trait aware User representation for personality detection.
-To validate our model's efficacy in personality detection tasks, comprehensive experiments are conducted. Results demonstrate substantial improvements achieved by leveraging the relationships between personality traits in the TIEN model. 
+摘要待定
 \end{abstract}
 
 % %%Graphical abstract
@@ -113,149 +112,39 @@ To validate our model's efficacy in personality detection tasks, comprehensive e
 % \end{highlights}
 
 \begin{keyword}
-%% keywords here, in the form: keyword \sep keyword
-
-%% PACS codes here, in the form: \PACS code \sep code
-
-%% MSC codes here, in the form: \MSC code \sep code
-%% or \MSC[2008] code \sep code (2000 is the default)
-
+关键词待定
 \end{keyword}
 
 \end{frontmatter}
 
 %% \linenumbers
 
-%% main text
 \section{Introduction}
+% https://chatgpt.com/c/6ac84625-c068-83e8-9615-6f377b0c98ee
 
-Personality refers to the characteristic patterns in a person's thinking, feeling, and behavior\cite{kaushal2018emerging}. It plays a substantial role in shaping decision-making processes\cite{mendes2019relationship} and can even have far-reaching impacts on an individual's life outcomes\cite{roberts2007power}. 
-The objective of personality detection is to extract valuable personality information from user-generated content. Personality detect finds wide-ranging applications in various domains, including search engines\cite{taramigkou2018leveraging}, personalized advertising and recommendation systems\cite{dhelim2022survey}, as well as conversational systems\cite{yang2020improving}.
+个性化大语言模型（Personalized Large Language Models, Personalized LLMs）旨在根据不同用户的历史交互和个体偏好，生成符合其个性化需求的响应。然而，用户偏好并非完全独立，不同用户之间往往存在一定程度的偏好共享。例如，一些用户可能具有相似的内容兴趣，另一些用户则可能共享相似的表达风格或交互习惯。因此，用户偏好不仅包含个体特有的偏好信息，还包含多个用户共同拥有的群体共享偏好。仅依赖当前用户有限的历史交互进行个性化学习，容易受到用户数据稀疏的限制，而充分利用其他具有相似偏好的用户数据，则能够为个性化模型提供额外的偏好知识。
 
-Initially, researchers relied on psychologic questionnaires to assess users' personalities, but this method proved to be time-consuming and impractical for the online environment\cite{nie2014predicting,yang2021learning}. The internet and social media's growth has generated a wealth of user-generated textual content, enabling automated personality detection\cite{imran2018enhanced,yang2021multi,yang2023orders}. Consequently, a increasing number of researchers are now shifting towards the field of automatic personality detection based on social media texts.
+为此，近年来已有研究开始探索利用跨用户共享偏好增强个性化模型，例如 Personalized Pieces、PROPER 和 MTA 等。尽管这些方法在群体知识组织、参数适配和专家组合机制方面存在差异，但总体上均采用了群体划分与专家学习的范式：首先，根据用户之间的偏好相似性建立群体关系；然后，利用群体内用户或代表用户的历史交互数据学习群体级偏好专家；最后，根据目标用户与不同群体之间的关联程度，动态选择或组合相应的群体专家，并结合用户个体信息实现个性化生成。
 
-% In the early stages, researchers dedicated their efforts to identifying psychological language features for personality detection. To accomplish this, they utilized tools such as Linguistic Inquiry and Word Count (LIWC) \cite{tausczik2010psychological} and Mairesse \cite{mairesse2007using} \cite{sumner2012predicting}. However, this line of work was also labor-intensive and time-consuming. Subsequent works \cite{jiang2020automatic,lynn2020hierarchical,yang2023orders} aimed to avoid manual feature engineering and leaned towards data-driven approaches,  employing deep neural networks to construct personality detection models. 
-Recently,  most of the personality detection research has been focused on how to encode social media texts and how to integrate information from multiple social media texts to obtain user representations \cite{jiang2020automatic,lynn2020hierarchical,yang2023orders,yang2021multi,yang2021psycholinguistic,yang2023orders}. 
-Despite significant advancements in personality detection research, there has been a notable lack of exploration into the potential benefits of incorporating the interactions between different personality traits. Psychological studies have already demonstrated the existence of significant interrelationship between various dimensions of personality. For instance, researchers such as \cite{digman1990personality, john2008paradigm, sharpe2011optimism} have provided evidence of complementarity and interrelationship among different personality dimensions. 
-This suggests that neglecting to consider the interactions between personality traits could potentially impact the effectiveness of personality detection methods. Therefore, it is crucial to further investigate the role of personality interrelation in improving the accuracy and comprehensiveness of personality detection.
+然而，现有方法主要依赖单一的群体划分方式，难以充分捕获用户之间多样且交叉重叠的偏好共享关系。根据社会科学中的交叉社会分化（Cross-cutting Social Cleavages）理论，个体可以同时基于不同社会属性与其他个体形成多种群体关系，这些关系并不一定具有一致的群体边界。类似地，在用户偏好场景中，同一个用户可能在内容兴趣方面与一部分用户相似，在表达风格方面与另一部分用户相似，而在交互习惯方面又与其他用户具有共同偏好。例如，用户 A 和 B 可能都喜欢技术内容，而用户 A 和 C 则可能都偏好正式、详细的表达。如果仅依据内容兴趣进行群体划分，虽然能够捕获 A 与 B 之间的共享偏好，却可能忽略 A 与 C 之间的表达偏好联系。因此，单一群体划分实际上将多维、交叉的用户偏好关系压缩为一种固定的群体组织结构，限制了模型对跨用户共享偏好知识的覆盖范围。
+因此在个性化群体划分的时候，考虑多样的群体划分方式至关重要。
 
-% Despite this existing understanding, limited work has been done to explore the interactions between different personality traits with the aim of enhancing the effectiveness of personality detection. Indeed,  incorporating the connections between personality dimensions as a form of psychological knowledge into personality detection models can be highly beneficial. On the one hand, by considering the interrelationships among different personality traits,  the models can capture more nuanced and comprehensive aspects of an individual's personality. When personality detection algorithms take into account the interrelations and interactions between various personality dimensions,  they can provide a more accurate and holistic representation of a user's personality. This enriched understanding of the user's personality can lead to improved detection performance and more precise personality profiling. On the other hand,  leveraging psychological knowledge in personality detection models enhances their interpretability and aligns them with established psychological theories. It not only helps researchers gain insights into the factors influencing personality traits but also contributes to the development of more robust and reliable personality assessment tools.
+然而，实现多方面偏好群体建模并非简单地增加偏好划分维度即可，还需要进一步解决群体偏好知识的学习与利用问题。具体来说存在三个挑战。
+（1）不同偏好方面可能存在较强的语义重叠，如何保证各方面划分具有明确语义和互补的用户关系，是有效组织多方面共享知识的前提。
+（2）即使用户在某一偏好方面具有相似性，群体内部仍然存在多样化的个体差异。如何通过多个专家同时学习群体共享知识与个体差异化知识，是群体专家学习面临的关键问题。
+（3）不同用户对群体内部专家的需求并不相同。如何根据用户个体偏好准确匹配专家，同时避免竞争路由导致专家贡献失衡，是个性化专家组合需要解决的问题。
 
-% \cite{zhu2022contrastive}在进行人格分类时利用了序列生成的方式, 将不同人格特征之间的相关性进行了建模, 但是这种方式引入introduce unnecessary order hypothesis of personality traits.
+为了解决这三个问题，我们提出了 MAP。
+为了解决挑战一，MAP 提出了结合偏好语义信息与跨方面互补约束的用户群体划分方法（Semantic-Guided Complementary Preference Partitioning）。首先从用户历史交互中提取内容、风格、交互等多个方面的偏好表示；随后，通过方面语义引导和方面内一致性约束，使用户在相应偏好空间中形成语义一致的群体；进一步考虑不同方面之间的用户关联差异，促进群体划分捕获互补的共享偏好关系。
+为了解决挑战二，MAP 提出了多样性感知的协作式群体专家学习（Diversity-Aware Collaborative Group Expert Learning）。为每个偏好群体构建由多个 LoRA 组成的专家团队，利用该群体内所有用户的历史交互共同训练。在此基础上，引入偏好感知的专家专业化机制，利用群体内部的用户偏好差异促进不同专家形成互补能力，并通过协作学习保留群体共享知识。
+为了解决挑战三，MAP 提出了用户条件化的贡献感知竞争路由（User-conditioned Contribution-aware Competitive Routing）。在群体内部引入用户条件化的动态路由机制，将用户历史偏好表示与当前输入信息共同用于专家选择。进一步引入专家贡献感知机制，通过估计不同专家对用户样本的实际贡献，引导路由器学习用户偏好与专家能力之间的适配关系，并缓解专家选择过度集中带来的问题。
 
-
-However, incorporating the interrelationships between different personality traits to enhance the effectiveness of personality detection encounters two primary challenges: 1) How to effectively model the relationships between personality traits? 2) How to integrate these interrelationships into the personality detection system? Addressing these challenges is crucial for advancing the field of personality detection and unlocking its full potential in understanding and predicting human behavior.
-
-To address these challenges,  we propose a novel approach called \textbf{T}rait \textbf{I}nterrelation \textbf{E}nhanced \textbf{N}etwork (TIEN) for Personality Detection. TIEN is specifically designed to capture and leverage the connections between various personality dimensions. By incorporating these interrelationships into the network architecture, TIEN aims to enhance the accuracy and effectiveness of personality detection.
-
-On the one hand, as graph neural networks are well-suited for handling relational problems\cite{chen2019multi}, TIEN leverages graph neural networks on a dynamically constructed trait graph to effectively capture and model the interrelationships between different personality traits.
-In this context, each personality trait acts as a node within the graph, with edges connecting nodes representing the interconnections between traits. As the interrelationships between personality traits are implicit and unknown,  we proposes Trait Interrelation Learning techniques to automatically learn the connections between different personality traits. 
-Furthermore, the limited information contained within personality trait names and the potential absence of these names in the vocabulary of pre-trained language models, which TIEN utilizes for encoding text and trait sets due to their robust text encoding capabilities, pose a challenge. To overcome this challenge, this paper strategically incorporates detailed descriptive texts to supplement the creation of personality trait features.
-On the other hand, TIEN introduces the Trait to Post Attention mechanism as a crucial component for seamlessly infusing the interrelations among traits into post representations. 
-This step allows us to obtain Trait Aware Post Representations, which can be utilized for personality prediction. 
-% By incorporating the Trait to Post Attention mechanism, TIEN effectively captures the relationships between personality traits and post content, enabling a more accurate and informative representation of individual traits in the prediction process.
-% This strategic integration serves as a pivotal step for the ultimate goal of personality detection. 
-
-Extensive experiments demonstrate TIEN's efficacy in the personality detection task and the significance of considering the interrelationships between personality traits. The contributions of this paper can be summarized as follows:
-
-\begin{enumerate}
-    \item We delve into the often-neglected realm of interrelationships among personality traits in personality detection, a topic that has received limited attention in prior research.
-    \item We introduce the \textbf{T}rait \textbf{I}nterrelation \textbf{E}nhanced \textbf{N}etwork (TIEN) for personality detection, which successfully models the interrelationships between personality traits and integrates them into text representations, leading to enhanced personality detection performance. Additionally, we leverage personality trait descriptions to obtain personality trait embeddings, effectively addressing the challenge of limited trait information.
-    \item Our proposed personality detection model demonstrates promising performance, further highlighting the significance and potential of considering trait interrelationships in this domain.
-\end{enumerate}
 
 \section{Related Work}
 
-\subsection{Personality Detection}
-Traditional personality testing relies on psychologists' meticulously designed questionnaires,  but these methods are less practical in cyberspace due to cost and scalability concerns. As a result,  computational methods have become more preferable for personality testing \cite{lynn2020hierarchical,  yang2021learning}.
-
-The advent of the internet and social media has generated a significant number of user posts containing personality information,  opening up new possibilities for automated personality detection \cite{zhu2022contrastive}. Consequently,  researchers have increasingly explored extracting user personality information from social media texts \cite{imran2018enhanced,  yang2021multi,  yang2023orders}.
-
-Initially,  researchers focused on word statistics and linguistic characteristics,  investigating their relationship with individual personality traits. Several valuable text linguistic features,  including Linguistic Inquiry and Word Count (LIWC) \cite{pennebaker2001linguistic},  Mairesse \cite{mairesse2007using},  and statistical features like bag-of-words \cite{zhang2010understanding},  were identified. These features were fed into classifiers like Support Vector Machine (SVM) \cite{cui2017survey} and XGBoost \cite{tadesse2018personality} to predict personality traits. However,  manual feature engineering has limitations due to its reliance on handcrafted features.
-To overcome the limitations of manual feature engineering,  researchers turned to deep neural networks (DNNs) for personality detection. These networks successfully captured representations of posts,  achieving remarkable results in personality detection. However,  understanding the underlying personality traits within the posts proved to be a challenging task. Recent works have made significant efforts to refine post representations, focusing on the post structure \cite{xue2018deep,  jiang2020automatic,  lynn2020hierarchical,  zhu2022contrastive,  yang2023orders}.
-
-Despite the improvements in personality detection,  existing methods often overlook the significant interrelations between various dimensions of personality, as supported by empirical psychological research \cite{john2008paradigm,  sharpe2011optimism,  zhu2022contrastive}. 
-% By neglecting the structural information of personality traits,  these methods fail to leverage the inherent relationships among different traits.
-
-% In this paper,  to address the mentioned issue,  we propose a novel Trait Interrelation Enhanced Network for automatic personality detection,  which fully utilizes the mutual relationships among different personality traits to improve personality detection effectiveness.
-
-\subsection{Interrelations  Learning with Graph Convolution Network}
-
-In the field of image and text classification, graph neural network models have been employed to capture deep interrelations among multiple labels\cite{chen2019multi,ma2021label,guo2021label,zhou2023double} due to their powerful capability in modeling relationships. For instance, \cite{chen2019multi} utilized a graph convolutional network (GCN) to learn label representations with a prior label interrelation matrix and mapped these representations to inter-dependent classifiers. Similarly, \cite{ma2021label} proposed a dual graph neural network to extract label-specific components from documents for document classification.
-
-However, existing methods usually rely on known label interrelations or utilize co-occurrence frequencies of labels in the training data. In contrast, personality trait interrelations are unknown and exhibit complex relationships. Therefore, applying existing methods directly to personality detection tasks becomes challenging.
-
-\subsection{Label-aware Text Representation}
-
-Label-aware text representation has been extensively explored in previous research for text classification tasks\cite{huang2021label, seo2016bidirectional,guo2021label}, with the aim of improving the performance of classification for specific labels. 
-
-\cite{huang2021label} introduced a Label-Aware document representation using an Attention neural-based fusion strategy. This method aims to create document representations that are specifically relevant to individual labels, which were then used for the final document classification. \cite{guo2021label} utilized the BiDAF (bidirectional attention flow) \cite{seo2016bidirectional} to obtain a attention vectors between labels and text. By combining the contextual embeddings of text and the attention vectors, they created Label-Aware text representations for multi-label text classification.
-
-Label-aware text representation serves as the foundation for fusing interrelations between personality traits into text representations for personality detection. In our approach,  we also adopt an attention-based fusion strategy,  enabling us to incorporate the interrelationships among different personality traits into the text representation and enhancing the effectiveness of personality detection.
+相关工作待定
 
 \section{Methodology}
-
-% \renewcommand{\arraystretch}{1.5} % 设置行高倍数为1.5，增加行间距
-% \begin{table}[ht]
-% \small
-% \centering
-% \begin{tabular}{ll}
-% \toprule
-% Notation & Description\\
-% \midrule
-% $p_i$ & $i$-th post \\
-% $w_i^j$ & $j$-th token of $i$-th post \\
-% $h_i$ & trait-agnostic representation of $i$-th post \\
-% $h_i^j$ & trait-agnostic representation of $j$-th token in $i$-th post \\
-% $y_t$ & label of $t$-th personality trait \\
-% $\hat{y}_t$ & prediction of $t$-th personaltiy trait \\
-% $m_t$ & contextual vector of $t$-th personality trait \\
-
-% $\widetilde{G}_i$ & personality trait aware representation of $i$-th post \\
-% $U$ & personality trait Aware User Representation \\
-
-% % $H$ & trait-agnostic post representations \\
-
-
-
-% % $P$ & posts set from single user \\
-% % $Y$ & personality traits set \\
-
-% % $L$ & number of tokens of single post \\
-% % $N$ & number of posts from single user \\
-% % $T$ & number of personality traits \\
-
-% % $\widetilde{H}$ & attended post vectors \\
-% $A$ & dynamically learned adjacency matrix for trait graph \\
-% $\hat{A}$ & normalized adjacency matrix for trait graph \\
-% $D$ & degree matrix for trait graph \\
-% $M$ & node vectors of trait graph \\
-% $H^l$ & the learned representations in $l$-th GCN \\
-% $M'$ & enriched trait vectors \\
-
-% % $S$ & the similarity matrix between $H$ and $M'$ \\
-
-% % $\widetilde{G}$ & personality trait aware post representations \\
-
-
-% % 维度
-% $d$ & feature dimension of BERT \\
-% $d_{hidden}$ & hidden dimension of the convolution layers\\
-% $d'$ & hidden dimension of GCN\\
-
-% % 门控权重
-% % $a$ & weights for each post and personality trait \\
-% % $\alpha$ & gating weights of trait-aware post representations  \\
-% % $\beta$ & gating weights of trait-agnostic post representations \\
-
- 
-
-% \bottomrule
-% \end{tabular}
-% \caption{\label{notations}
-% Summary of Notations
-% }
-% \end{table}
 
 \subsection{Preliminary}
 
@@ -626,6 +515,7 @@ In our future work, we plan to address this limitation by constructing a compreh
 % \bibitem{}
 
 % \end{thebibliography}
+\end{CJK}
 \end{document}
 \endinput
 %%
