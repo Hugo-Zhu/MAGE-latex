@@ -148,34 +148,182 @@
 
 \subsection{Preliminary}
 
-First,  let's formulate the task of personality detection. The personality detection task can be defined as a multi-document,  multi-label classification task \cite{lynn2020hierarchical,  yang2021multi,  yang2023orders}. Formally,  given a set of posts $P = \{p_1,  p_2,  ... p_N\}$ from a user,  where $p_i = \{w_i^1,  w_i^2,  ...,  w_i^L\}$ represents the $i$-th post with $L$ tokens,  our objective is to predict personality traits $Y = \{y_1,  y_2,  ...,  y_T\}$,  where each $y_t \in \{0,  1\}$,  and $T$ is the number of personality traits. For instance,  $T = 4$ in the MBTI taxonomy and $T = 5$ in the Big-Five taxonomy. In this paper, we employ the MBTI dataset for validation, thus $T = 4$.
-
-\begin{figure}[htbp]
-\centering
-    \includegraphics[scale=0.45, trim=35 160 0 50, clip]{images/TIEN.pdf}
-\caption{The architecture of the proposed TIEN, which comprises four key components: the Post Encoder,  Personality Trait Encoder,  Trait to Post Attention,  and Classifier.}
-\label{fig:model}
-\end{figure}
-
-\subsection{Overview of TIEN}
-
-The overall architecture of the TIEN model we propose is illustrated in Figure \ref{fig:model}. It comprises four key components: the Post Encoder, Personality Trait Encoder, Trait to Post Attention, and Classifier. The model follows a multi-step approach to learn a Trait-Aware User representation for personality detection.
-The first component,  the Post Encoder,  utilizes BERT to initially acquire trait-agnostic representations of user posts.
-Once we have obtained the representations of personality traits and user posts,  TIEN incorporates personality information into the post representation through Trait to Post Attention,  which is an attention-based fusion mechanism inspired by Attention-Flow\cite{seo2016bidirectional,  guo2021label}. This fusion process results in the creation of Personality Trait Aware Post Representations.
-Afterwards,  in the Classifier,  we apply average pooling on these representations to derive a Trait Aware User representation. Finally,  this representation is utilized for personality detection,  enabling the model to predict the user's personality traits based on their posts and the incorporated personality information.
-Next,  we will detail the four key components of the proposed Trait Interrelation Enhanced Network(TIEN).
-
-\subsection{Post Encoder}
-
-In the Post Encoder module, we leverage the power of the pre-trained language model BERT\cite{kenton2019bert}, which has been extensively validated for its excellent text modeling capabilities, to obtain trait-agnostic contextual representations of users' posts.
-% BERT allows us to obtain trait-agnostic contextual representations of users' posts. These representations capture the rich semantic and contextual information present in the posts, enabling us to effectively analyze and process the text for further stages of the personality detection task. 
-Formally,  the trait-agnostic contextual representation of each post is obtained using BERT,  as shown in Equation (\ref{eq:BERT_user}):
-% 公式参考orders are unwanted
+First,  let's formulate the task of personalized LLM. 
+The main goal of PLLM is to generate user-specific reply $r_u$ for the current user query $q_u$ based on the given user's historical behavior record $H_u$.
+Formally, it can be expressed as \ref{eq:1}:
 \begin{equation}
-    h_i = f_{bert}(p_i) \in \mathbb{R}^{1 \times d}
-\label{eq:BERT_user}
+    r_u = \operatorname{LLM}(q_u \mid H_u),
+\label{eq:1}
 \end{equation}
-where $p_i = \{w_i^1,  w_i^2,  ...,  w_i^L\}$ represents the $i$-th post of the user,  $f_{bert}(\cdot)$ denotes the function for acquiring the pre-trained BERT's last hidden state of the "[CLS]" token in the post text,  and $d$ represents the hidden dimension of BERT. To understand the inner workings of BERT and the process of acquiring its hidden states, please refer to the comprehensive guide in \cite{kenton2019bert}. Now,  we obtain the $i$-th post representation $h_i$,  and finally,  we get the trait-agnostic post representations $H = \{h_1,  h_2,  ...,  h_N\}$.
+where $h = \{h\}$ includes all user behaviors occurred before query time and each history entry can take one of two forms: either a task-specific query-response pair $h = (q_u, r_u)$ or plain text $h = t_u$.
+
+Assuming PLLM is parameterized by $\Theta$, the goal of the personalized LLM based on fine-tuning is to personalize the model by capturing the user-specific parameters $\Theta_u$, thereby optimizing the model's response generation as follows:
+
+\begin{equation}
+    r_u = \operatorname{LLM}(q_u \mid H_u, \Theta_u)
+\label{eq:1}
+\end{equation}
+
+以往的方法要么直接利用用户数据训练得到用户特定参数要么利用每个群体的所有用户或代表性用户数据训练先训练多个群体共享参数然后组合得到用户特定参数$\Theta_{share}$。第一种方法对于数据要求很高且无法利用其他用户的个性化数据，因此我们主要关注第二类方法。但是目前的研究对于群体的划分都是单一，无法实现多方面偏好群体建模。专家为此我们会对所有用户进行多样化的群体划分，并在群体内部同时学习群体共享知识与个体差异化知识，最后根据个体的群体归属适配最适合当前用户的user-specific参数 $\Theta_u$。
+
+\subsection{Overview of MAGE}
+
+本节介绍 MAGE 的三个核心模块：语义引导的互补偏好划分、多样性感知的协作式群体专家学习，以及用户条件化的贡献感知竞争路由。
+
+\subsection{Semantic-Guided Complementary Preference Partitioning}
+
+现有群体增强型个性化方法通常依据单一的用户偏好表示建立群体关系，难以充分捕获不同偏好方面下交叉重叠的用户共享关系。为此，我们提出一种语义引导的互补偏好划分方法（Semantic-Guided Complementary Preference Partitioning, SGCP），通过任务感知的偏好方面发现和互补性感知的方面选择，构建具有语义一致性与关系互补性的多方面用户群体。
+
+具体而言，SGCP 包含三个步骤：（1）任务感知的候选偏好方面生成与用户表示；（2）基于方面语义的独立用户群体划分；（3）联合考虑语义有效性、群体内一致性和跨方面互补性的偏好方面选择。
+
+\subsubsection{任务感知的候选偏好方面生成与用户表示}
+
+不同个性化任务所涉及的用户偏好具有不同的语义特征。例如，个性化问答通常关注内容兴趣、知识深度和解释方式，而个性化写作可能更加关注表达风格、语气和文本结构。因此，预先采用固定的偏好方面集合，可能无法充分适应不同任务中的用户偏好分布。
+
+为此，我们利用大语言模型，根据任务描述及训练用户的历史交互，自动发现与当前任务相关的候选偏好方面：
+\begin{equation}
+	\operatorname{LLM}{}(p_{discover},\mathcal T,\mathcal H{\mathrm{train}}),
+\end{equation}
+其中，$\mathcal T$ 表示个性化任务描述，$\mathcal H_{\mathrm{train}}$ 表示训练用户的历史交互集合，$\mathcal A_c=\{a_1,\ldots,a_M\}$ 为生成的候选偏好方面集合, $p_{discover}$ 表示发现候选方面的 prompt。
+每个候选方面 $a$ 包含明确的语义定义及其对应的偏好描述标准，以保证不同用户的偏好能够在相同的语义空间中进行比较。
+
+随后，对于用户 $u$ 及候选方面 $a$，利用大语言模型从用户历史交互中提取方面特定的偏好描述：
+\begin{equation}
+	\operatorname{LLM}_{\mathrm{extract}}(H_u,a),
+\end{equation}
+其中 $H_u$ 为用户 $u$ 的可用历史交互，$p_u^a$ 表示用户在方面 $a$ 下的偏好描述。
+为提高偏好提取的可靠性，我们要求模型依据历史交互中的明确偏好表达或重复出现的偏好证据进行推断，并对证据不足的情况保留未知状态及置信度信息。
+最终，使用共享文本编码器将方面偏好描述映射到向量空间：
+\begin{equation}
+	\operatorname{Norm}(\operatorname{Enc}(p_u^a)),
+\end{equation}
+其中 $z_u^a\in\mathbb R^d$ 为用户 $u$ 在方面 $a$ 下的偏好表示，$\operatorname{Norm}(\cdot)$ 表示向量归一化操作。
+通过上述过程，每个用户获得一组具有明确语义的多方面偏好表示，为后续群体划分提供基础。
+
+
+对于每一个候选偏好方面 $a$，我们基于该方面的用户偏好表示，采用 K-Means 独立构建用户群体。
+具体而言，给定方面表示集合：
+\begin{equation}
+	Z^a=\{z_u^a\mid u\in\mathcal U_{\mathrm{train}}\},
+\end{equation}
+
+通过最小化群体内部的平方距离得到对应的群体划分：
+\begin{equation}
+	\sum_{u\in\mathcal U_a}\left|z_u^a-c_{g_a(u)}^a\right|_2^2,
+\end{equation}
+
+其中 $\mathcal U_a$ 表示在方面 $a$ 下具有有效偏好表示的用户集合，$c_k^a$ 为第 $k$ 个群体的聚类中心，$g_a(u)$ 表示用户 $u$ 在方面 $a$ 下的群体归属。
+
+通过优化上述目标，具有相似方面偏好的用户被组织到相同群体中，从而提高群体内部在对应方面的语义一致性。
+
+
+尽管不同偏好方面能够分别建立用户群体关系，但简单保留全部候选方面并不一定带来更多有效的共享知识。一方面，部分方面可能缺乏明确的偏好语义或足够的用户证据；另一方面，语义相近的方面可能产生高度重叠的群体划分，导致后续群体专家重复学习相似的偏好知识。
+因此，我们提出一种互补性感知的偏好方面选择机制，联合考虑候选方面的语义有效性、群体内一致性及跨方面关系互补性。
+首先，我们评估候选方面在当前任务下的偏好语义有效性。对于方面 $a$，利用偏好提取结果中的证据支持情况和有效用户覆盖程度，定义语义有效性得分：
+\begin{equation}
+	\frac{1}{|\mathcal U_{\mathrm{train}}|}\sum_{u\in\mathcal U_{\mathrm{train}}}q_u^a,
+\end{equation}
+其中 $q_u^a\in[0,1]$ 表示用户 $u$ 在方面 $a$ 下的偏好证据置信度。对于无有效偏好证据的用户，令 $q_u^a=0$。
+该指标用于衡量候选方面是否能够从足够多的训练用户历史中获得可靠的偏好信息，从而过滤缺乏有效用户证据的方面。候选方面与任务目标的语义相关性则由任务感知的候选生成过程及预设语义检查进行约束。
+
+其次，我们通过群体内部的一致性衡量各方面的划分质量。由于不同方面的偏好表示可能具有不同的分布特征，直接比较 K-Means 的原始平方距离并不合适。因此，采用 Silhouette Score 衡量各方面群体内部的紧凑性与群体之间的可分性：
+\begin{equation}
+	Q_a = \operatorname{Silhouette}(Z^a,g_a).
+\end{equation}
+较高的 $Q_a$ 表示用户在对应方面的群体内部更加相似，同时不同群体之间具有更好的区分性。
+基于语义有效性与群体划分质量，首先构建有效候选方面集合：
+\begin{equation}
+\left\{ a \in \mathcal{A}_c \mid S_a \ge \tau_s, Q_a \ge \tau_q \right\},
+\end{equation}
+其中 $\tau_s$ 与 $\tau_q$ 分别为语义有效性和群体质量阈值。
+
+\subsubsection{Inter-aspect Complementarity}
+在保证候选方面具有足够语义有效性和划分质量的基础上，我们进一步评估不同方面的群体关系互补性。
+
+% 这里需要依据与参考文献
+对于两个偏好方面 $a$ 和 $b$，采用归一化互信息（Normalized Mutual Information, NMI）衡量其群体划分的相似性：
+\begin{equation}
+	\operatorname{NMI}(g_a,g_b).
+\end{equation}
+NMI 越高，说明两个方面形成的群体划分具有越强的统计关联；反之，则表明它们可能捕获了不同的用户群体关系。
+
+为避免缺失偏好表示造成比较偏差，NMI 仅在两个方面均具有有效偏好信息的共同用户集合上计算，并要求该集合满足最低样本覆盖条件。
+
+给定已经选择的偏好方面集合 $\mathcal A_s$，定义候选方面 $a$ 与已选方面之间的关系冗余度：
+\begin{equation}
+	\max_{b\in\mathcal A_s}R(a,b).
+\end{equation}
+该定义衡量候选方面与已选方面中最相似划分之间的重叠程度。较低的冗余度表明该方面更有可能提供额外的用户共享关系。
+
+综合上述指标，我们采用贪心策略构建最终的偏好方面集合。
+首先，从有效候选方面中选择群体划分质量最高的方面：
+\begin{equation}
+	\arg\max_{a\in\mathcal A_{\mathrm{valid}}}
+Q_a.
+\end{equation}
+
+随后，依次选择同时具有较高群体质量和较低关系冗余的候选方面：
+\begin{equation}
+\arg\max_{a\in\mathcal{A}_{\mathrm{valid}}\setminus\mathcal{A}_s}\left[\widehat{Q}_a+\lambda\bigl(1-R(a,\mathcal{A}_s)\bigr)\right]
+\end{equation}
+
+其中 $\widehat Q_a\in[0,1]$ 为归一化后的群体划分质量得分，$\lambda$ 用于控制群体质量与跨方面互补性之间的权衡。
+
+为避免选择质量不足或关系高度重复的方面，选择过程还需满足预设的最低互补性要求，并在达到最大方面数量或不存在合格候选方面时停止。
+
+最终得到偏好方面集合：
+\begin{equation}
+	{a_1^,a_2^,\ldots,a_V^*},
+\end{equation}
+
+以及各方面对应的固定群体划分：${\mathcal G^{a} \mid a\in\mathcal A^*}.$
+
+通过上述机制，SGCP 在保留标准 K-Means 简洁性与稳定性的同时，从候选偏好方面中选择具有较高语义有效性、群体内一致性和跨方面关系互补性的群体结构。
+
+这些群体划分为后续群体内多专家协作学习提供结构化的用户共享关系，使模型能够从不同偏好方面整合跨用户共享知识。
+
+%为捕获用户之间多方面的偏好共享关系，本文首先利用大语言模型从用户历史交互中提取结构化偏好信息。
+%对于每个用户，按照预先定义的偏好方面构建偏好描述：
+%$$
+%p_u^v = \operatorname{LLMExtract}(H_u,d_v),
+%$$
+%
+%其中 $d_v$ 为方面 $v$ 的语义定义，$p_u^v$ 为相应方面的偏好描述。
+%
+%随后，通过共享文本编码器和方面特定投影层得到用户偏好表示：
+%
+%\begin{equation}
+%	z_u^v= \operatorname{Enc}(p_u^v),
+%\end{equation}
+%其中 $\operatorname{Enc}(\cdot)$ 代表利用文本编码器获取表示。
+%
+%为了保证同一群体内部具有较高的偏好一致性，本文在不同方面分别建立群体中心：
+%\begin{equation}
+%	C^v={c_1^v,\ldots,c_{K_v}^v}.
+%\end{equation}
+%
+%方面内一致性目标定义为：
+%\begin{equation}
+%	\sum_{v=1}^{V}
+%\sum_{u\in\mathcal U}
+%q_u^v
+%\left|
+%z_u^v-c_{g_v(u)}^v
+%\right|_2^2.
+%\end{equation}
+%该目标鼓励相同方面下具有相似偏好的用户分配到同一群体。
+%
+%仅保证方面内一致性仍然不足。若不同方面最终产生高度相似的用户分组，则新增方面可能无法提供额外的共享知识。
+%
+%因此，本文进一步考虑不同方面之间的用户关系互补性。
+%
+%定义方面 (v) 下的用户共群体关系：
+%\begin{equation}
+%	\mathbb I[g_v(u_i)=g_v(u_j)].
+%\end{equation}
+%不同于直接约束偏好表示正交，本文关注不同方面所捕获的用户关系是否具有增量价值。
+%
+%通过同时考虑方面内语义一致性和方面间关系互补性，MAGE 旨在构建具有明确语义、且能够提供互补共享关系的多方面用户群体。
 
 \subsection{Personality Trait Encoder} % label图构建算法
 
