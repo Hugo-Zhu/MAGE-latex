@@ -245,15 +245,18 @@ z_u^a=
 为此，我们从偏好语义有效性、群体内一致性和跨方面关系互补性三个角度评估候选偏好方面，并筛选具有有效且互补共享关系的方面。
 首先，我们利用偏好提取结果中的证据置信度衡量候选方面的偏好证据支持程度：
 \begin{equation}
-    S_a=\frac{1}{|\mathcal U|}\sum_{u\in\mathcal U}q_u^a.
+    S_a=\frac{1}{|\mathcal U|}
+    \sum_{u\in\mathcal U}q_u^a.
 \end{equation}
 
-其中，缺乏有效偏好证据的用户对应 $q_u^a=0$。较高的 $S_a$ 表示该方面能够从训练用户历史中获得更广泛且充分的偏好证据。
+其中，缺乏有效偏好证据的用户对应 $q_u^a=0$。
+较高的 $S_a$ 表示该方面能够从训练用户历史中获得更广泛且充分的偏好证据。
 我们据此过滤证据支持不足的方面，避免在缺乏可靠偏好信号的情况下构建用户群体。
 
 % K 的取值在实验设置中补充
 对于通过初步过滤的候选方面，我们根据用户在该方面的偏好向量独立执行 K-Means 聚类，得到对应的群体划分 $g_a$。
-% 其中，$Z^a=\{z_u^a\mid u\in\mathcal U_a\}$ 表示方面 $a$ 下具有有效偏好表示的用户向量集合，$\mathcal U_a$ 为对应的有效用户集合。
+其中，$Z^a=\{z_u^a\mid u\in\mathcal U_a\}$ 表示方面 $a$ 下具有有效偏好表示的用户向量集合，$\mathcal U_a$ 为对应的有效用户集合。
+
 由于缺乏真实的用户群体划分标签，我们采用无需外部标签、且能够同时衡量群体内部紧凑性和群体间分离度的轮廓系数（Silhouette Score）\cite{rousseeuw1987silhouettes} 评价各方面的聚类质量：
 
 \begin{equation}
@@ -265,27 +268,56 @@ Q_a=\operatorname{Silhouette}(Z^a,g_a).
 
 在保证各方面具有足够偏好证据和合理群体结构的基础上，我们进一步评估不同方面之间的关系冗余，并筛选能够提供互补用户关系的偏好方面。
 
-具体而言，对于两个偏好方面 $a$ 和 $b$，我们采用归一化互信息（Normalized Mutual Information, NMI） \cite{strehl2002cluster} 衡量其群体划分的相似程度。NMI 是一种基于信息论的聚类相似性度量，能够衡量两个群体划分之间共享的统计信息，且不受群体标签编号变化的影响。
+具体而言，对于两个偏好方面 $a$ 和 $b$，我们采用归一化互信息（Normalized Mutual Information, NMI）\cite{strehl2002cluster} 衡量其群体划分的相似程度。
+NMI 是一种基于信息论的聚类相似性度量，能够衡量两个群体划分之间共享的统计信息，且不受群体标签编号变化的影响。
+其定义为：
 
 \begin{equation}
-	R(a,b)=\operatorname{NMI}(g_a,g_b).
+\operatorname{NMI}(G_a,G_b)
+=
+\frac{I(G_a;G_b)}
+{\sqrt{H(G_a)H(G_b)}},
 \end{equation}
 
-较高的 NMI 表示两个方面形成的群体结构具有较强的统计关联，可能重复刻画相似的用户共享关系，较低的 NMI 则表明二者有可能提供互补的用户关联信息。
-% 对于存在偏好信息缺失的情况，我们仅在两个方面均具有有效偏好表示的共同用户集合上计算 NMI，以保证群体划分比较基于相同的用户集合。
+其中，$G_a$ 和 $G_b$ 分别表示用户在两个偏好方面下的群体归属随机变量，$I(\cdot;\cdot)$ 表示互信息，$H(\cdot)$ 表示信息熵。
+NMI 的取值范围为 $[0,1]$，较高的 NMI 表示两个方面形成的群体结构具有较强的统计关联，而较低的 NMI 则表明二者有可能提供互补的用户关联信息。
+
+对于存在偏好信息缺失的情况，我们仅在两个方面均具有有效偏好表示的共同用户集合上计算 NMI，以保证群体划分比较基于相同的用户集合。
+具体定义为：
+
+\begin{equation}
+\mathcal U_{a,b}=\mathcal U_a\cap\mathcal U_b.
+\end{equation}
+
+据此，两个偏好方面之间的群体划分相似度表示为：
+
+\begin{equation}
+R(a,b)=
+\operatorname{NMI}
+\left(
+g_a|_{\mathcal U_{a,b}},
+g_b|_{\mathcal U_{a,b}}
+\right),
+\end{equation}
+
+其中，$g_a|_{\mathcal U_{a,b}}$ 和 $g_b|_{\mathcal U_{a,b}}$ 分别表示两个方面在共同用户集合上的群体归属。
 
 基于上述指标，给定已选择的偏好方面集合 $\mathcal A_s$，我们进一步定义候选方面与已选方面之间的最大关系冗余度：
 
 \begin{equation}
+R(a,\mathcal A_s)
+=
 \max_{b\in\mathcal A_s}R(a,b).
 \end{equation}
 
-该指标衡量候选方面与已选方面中最相似的群体划分之间的关系冗余程度。较低的 $R(a,\mathcal A_s)$ 表示候选方面与已有方面具有较低的群体关系重叠，更有可能提供额外的用户共享关系。
+该指标衡量候选方面与已选方面中最相似的群体划分之间的关系冗余程度。
+较低的 $R(a,\mathcal A_s)$ 表示候选方面与已有方面具有较低的群体关系重叠，更有可能提供额外的用户共享关系。
 
 基于上述指标，我们首先通过偏好语义有效性和群体内一致性过滤低质量方面，得到有效候选方面集合 $\mathcal A_{\mathrm{valid}}$。
 随后，采用贪心策略逐步选择具有较高群体划分质量和较低关系冗余的偏好方面。
 
 具体而言，首先选择群体划分质量最高的有效方面作为初始选择：
+
 \begin{equation}
 a_1=
 \arg\max_{a\in\mathcal A_{\mathrm{valid}}}
@@ -297,7 +329,7 @@ a_1=
 \begin{equation}
 a^*=
 \arg\max_{\substack{
-a\in\mathcal A_{\mathrm{valid}}\setminus\mathcal A_s\
+a\in\mathcal A_{\mathrm{valid}}\setminus\mathcal A_s\\
 R(a,\mathcal A_s)\leq\tau_r
 }}
 \left[
@@ -306,51 +338,20 @@ R(a,\mathcal A_s)\leq\tau_r
 \right],
 \end{equation}
 
-其中，$\widehat Q_a\in[0,1]$ 为归一化后的群体质量得分，$\lambda$ 用于控制群体质量与关系互补性之间的权衡，$\tau_r$ 为最大关系冗余阈值。每轮选择完成后，将对应方面加入已选集合 $\mathcal A_s$。
+其中，$\widehat Q_a\in[0,1]$ 为归一化后的群体质量得分，$\lambda$ 用于控制群体质量与关系互补性之间的权衡，$\tau_r$ 为最大关系冗余阈值。
+每轮选择完成后，将对应方面加入已选集合 $\mathcal A_s$。
 
 当达到预设的最大方面数量，或不存在满足互补性要求的剩余候选方面时，终止选择过程。
 
-最终，我们得到偏好方面集合 $\mathcal A$ 及其对应的固定群体划分 $\mathcal G^={\mathcal G^a\mid a\in\mathcal A*}$，用于后续群体专家构建。
+最终，我们得到偏好方面集合 $\mathcal A^*$ 及其对应的固定群体划分：
 
-通过上述设计，SGCP 将多方面偏好发现与跨方面关系互补性相结合，使最终群体结构既能够反映各方面内部的共享偏好，又能减少不同方面之间的关系冗余，从而为多方面群体知识学习提供更具互补性的用户关联结构。
-
-........................................
-
-不同个性化任务所涉及的用户偏好具有不同的语义特征。例如，个性化问答通常关注内容兴趣、知识深度和解释方式，而个性化写作可能更加关注表达风格、语气和文本结构。因此，预先采用固定的偏好方面集合，可能无法充分适应不同任务中的用户偏好分布。
-
-为此，我们利用大语言模型，根据任务描述及训练用户的历史交互，自动发现与当前任务相关的候选偏好方面：
 \begin{equation}
-	\operatorname{LLM}{}(p_{discover},\mathcal T,\mathcal H{\mathrm{train}}),
-\end{equation}
-其中，$\mathcal T$ 表示个性化任务描述，$\mathcal H_{\mathrm{train}}$ 表示训练用户的历史交互集合，$\mathcal A_c=\{a_1,\ldots,a_M\}$ 为生成的候选偏好方面集合, $p_{discover}$ 表示发现候选方面的 prompt。
-每个候选方面 $a$ 包含明确的语义定义及其对应的偏好描述标准，以保证不同用户的偏好能够在相同的语义空间中进行比较。
-
-随后，对于用户 $u$ 及候选方面 $a$，利用大语言模型从用户历史交互中提取方面特定的偏好描述：
-\begin{equation}
-	\operatorname{LLM}_{\mathrm{extract}}(H_u,a),
-\end{equation}
-其中 $H_u$ 为用户 $u$ 的可用历史交互，$p_u^a$ 表示用户在方面 $a$ 下的偏好描述。
-为提高偏好提取的可靠性，我们要求模型依据历史交互中的明确偏好表达或重复出现的偏好证据进行推断，并对证据不足的情况保留未知状态及置信度信息。
-最终，使用共享文本编码器将方面偏好描述映射到向量空间：
-\begin{equation}
-	\operatorname{Norm}(\operatorname{Enc}(p_u^a)),
-\end{equation}
-其中 $z_u^a\in\mathbb R^d$ 为用户 $u$ 在方面 $a$ 下的偏好表示，$\operatorname{Norm}(\cdot)$ 表示向量归一化操作。
-通过上述过程，每个用户获得一组具有明确语义的多方面偏好表示，为后续群体划分提供基础。
-
-
-对于每一个候选偏好方面 $a$，我们基于该方面的用户偏好表示，采用 K-Means 独立构建用户群体。
-具体而言，给定方面表示集合：
-\begin{equation}
-	Z^a=\{z_u^a\mid u\in\mathcal U_{\mathrm{train}}\},
+\mathcal G^*
+=
+\{\mathcal G^a\mid a\in\mathcal A^*\},
 \end{equation}
 
-通过最小化群体内部的平方距离得到对应的群体划分：
-\begin{equation}
-	\sum_{u\in\mathcal U_a}\left|z_u^a-c_{g_a(u)}^a\right|_2^2,
-\end{equation}
-
-其中 $\mathcal U_a$ 表示在方面 $a$ 下具有有效偏好表示的用户集合，$c_k^a$ 为第 $k$ 个群体的聚类中心，$g_a(u)$ 表示用户 $u$ 在方面 $a$ 下的群体归属。
+用于后续群体专家构建。
 
 通过上述设计，SGCP 将多方面偏好发现与跨方面关系互补性相结合，使最终群体结构既能够反映各方面内部的共享偏好，又能减少不同方面之间的关系冗余，从而为多方面群体知识学习提供更具互补性的用户关联结构。
 
