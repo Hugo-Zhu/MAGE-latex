@@ -589,106 +589,7 @@ h_u,h_x,a,k,e
 
 最终，我们根据用户在不同偏好方面下的群体归属程度，以及对应群体内部的专家路由权重，动态组合多个偏好专家，形成当前用户的个性化偏好表示，并将其用于后续语言模型生成。
 
-\subsection{Personality Trait Encoder} % label图构建算法
-
-To establish interrelations between personality traits,  we model personality traits as a trait graph and employ graph convolutional neural networks (GCNs) to learn their representations.
-
-The personality trait graph $\mathcal{G}$ consists of a node feature matrix $\mathit{M} \in \mathbb{R}^{T \times d}$ representing the personality trait embeddings and an adjacency matrix $\mathit{A} \in \mathbb{R}^{T \times T}$ capturing the relationships between personality nodes. Here,  $T$ is the number of personality traits,  and $d$ is the feature dimension.
-
-% 这一部分公式参考自orders are unwanted ...
-% https://www.myersbriggs.org/my-mbti-personality-type/mbti-basics/home.htm
-Initially,  we use BERT\cite{kenton2019bert} to obtain the initial node features of the personality trait graph. However,  due to the limited information in original personality trait names and the fact that trait names may not present in BERT's pre-trained vocabulary,  we enhance the personality trait information and improve personality detection by collecting detailed MBTI personality trait descriptions from The Myers \& Briggs Foundation\footnote{\url{https://www.myersbriggs.org}}. Formally,  the contextual vector $m_t$ of the $t$-th personality trait is obtained using the following formula (\ref{eq:BERT}):
-
-\begin{equation}
-    m_t = f_{bert}(f_{des}(y_t)) \in \mathbb{R}^{1 \times d}
-    \label{eq:BERT}
-\end{equation}
-where $f_{des}(\cdot)$ represents the function to acquire the detailed descriptions of the personality trait collected beforehand. $f_{bert}(\cdot)$ denotes the pre-trained BERT's last hidden state of the "[CLS]" token in the text,  and $d$ represents the hidden dimension of BERT. As a result,  we obtain the feature representations $M = \{m_1,  m_2,  ...,  m_T\}$ for $T$ personality traits.
-
-% 这部分参考Multi-Label text ... & DISCRETE GRAPH STRUCTURE ...
-Since we do not have a labeled graph dataset for personality traits,  the relationships between personality traits are unknown. Therefore,  we propose a Trait Interrelation Learning method,  which can automatically learn the relationships between personality traits and is independent of the downstream graph representation learning method (GNN). Specifically,  we dynamically construct the adjacency matrix $\mathbf{A}$ of the graph using two $1 \times 1$ convolution layers and dot product as shown in equation (\ref{eq:l2c}):
-
-\begin{equation}
-    \mathbf{A}=f\left(\left(\mathbf{W}_{a} * M\right)^{T}\left(\mathbf{W}_{b} * 
-    M\right)\right)
-    \label{eq:l2c}
-\end{equation}
-
-where $\mathbf{W}_{a} \in \mathbb{R}^{d_{hidden} \times d}$ and $\mathbf{W}_{b} \in \mathbb{R}^{d_{hidden} \times d}$ are learnable parameters of the two convolution layers,  $f$ denotes the sigmoid activation function,  and then we normalize the dynamically learned adjacency matrix $\mathbf{A}$ by
-% using the following formula:
-$\widehat{\mathbf{A}}=\mathbf{D}^{-\frac{1}{2}} \mathbf{A} \mathbf{D}^{-\frac{1}{2}}$,  where $\mathbf{D}$ is the degree matrix with $D_{i j}=\Sigma_{j} \mathbf{A}_{i j}$.
-
-Next,  we employ GCN\cite{kipf2016semi} to learn deep-level relationships between different personality traits. In the multiple layers of GCN,  each layer utilizes the output $H^{l-1}$ from the previous layer as input to learn the current layer representation $H^l$. The learning formula for each GCN layer is given by:
-\begin{equation}
-\mathbf{H}^{l} = \sigma\left(\widehat{\mathbf{A}} \mathbf{H}^{l-1} \mathbf{W}^{l}\right)
-\end{equation}
-Here,  $\sigma(\cdot)$ represents the LeakyReLU activation function,  and $\mathbf{W}^{l} \in \mathbb{R}^{d \times d'}$ is the learnable transformation matrix. Depending on the number of convolution layers used,  GCN can aggregate information about direct neighboring nodes (using one convolution layer) or up to K-hop neighbor nodes (if K layers are stacked). For more detailed information about GCN,  please refer to \cite{kipf2016semi}.
-
-In this work,  we utilize two layers of GCN to learn the relationships between personality traits. The first layer takes the initialized trait representations $\mathit{M} \in \mathbb{R}^{T \times d}$ as input,  and the final layer outputs the Interrelation Aware Personality Trait Representations $M'$. Through this process,  the GCN effectively captures the intricate interrelations and dependencies between different personality traits,  resulting in enriched and informative trait representations $M'$,  which are essential for our TIEN model's subsequent tasks.
-
-\subsection{Trait to Post Attention}
-Then,  we incorporate the structural relationships between personality traits into the post representations using Trait to Post Attention,  resulting in Trait Aware Contextual Post Representations.
-
-The Trait to Post Attention mechanism draws inspiration from BiDAF (bidirectional attention flow) \cite{seo2016bidirectional,  guo2021label} and aims to integrate the structural relationships between personality traits into the user post representations. The trait attention layer takes the Interrelation Aware Personality Trait Representation $M'$ and the trait-agnostic post representations $H$ as inputs and produces the Personality Trait Aware Post Representations.
-
-To begin,  we compute the similarity matrix $S \in \mathbb{R}^{N \times T}$ between $H$ and $M'$ using Equation (\ref{eq:S}):
-\begin{equation}
-    S_{ij} = f(H,  M')
-    \label{eq:S}
-\end{equation}
-
-Here,  $S_{ij}$ represents the similarity of the $i$-th post and the $j$-th trait. The function $f(\cdot)$ is a trainable projection function used for similarity transformation. In this work,  we set $f(h,  m) = W_s([h ; m ; h \circ m])$,  where $W_s \in \mathbb{R}^{3 \times d}$ is a trainable parameter matrix.
-
-Trait to Post Attention serves to incorporate the structural relationships between traits into post representations,  indicating which posts are most relevant to each trait and are critical for multiple traits matching. The process involves obtaining weights for posts and computing an attended context vector. We use $a = \mathrm{softmax}(\max_{\text{col}}(S)) \in \mathbb{R}^{N}$ to obtain the weights of posts,  where the maximum function $\max_{\text{col}}(\cdot)$ is performed across the columns. The attended context vector is then computed as $\widetilde{h}=\sum_{i} a_{i} h_{i} \in \mathbb{R}^{d}$,  representing the weighted sum of the most important posts for each trait. To incorporate the trait information into all post representations,  we tile $\widetilde{h}$ multiple times across the columns to obtain $\widetilde{H} \in \mathbb{R}^{N \times d}$.
-
-Next,  we perform element-wise multiplication to get $G = H \circ \widetilde{H}$,  where each column of $G$ can be seen as the trait-aware representation of each post. Additionally,  to increase the model's stability,  we apply a gate mechanism to adaptively control the influence of Trait to Post Attention on the final post representations. Specifically,  we use a fully connected layer to transform $G$ and $H$ into weights $\alpha \in \mathbb{R}^{N \times 1}$ and $\beta \in \mathbb{R}^{N \times 1}$ using sigmoid activation functions:
-
-% 参考 Label-aware Document Representation via Hybrid Attention for Extreme Multi-Label Text Classiﬁcation
-\begin{equation}
-    \alpha=\sigma\left(F_{1}\left(G\right)\right) ; \quad \beta=\sigma\left(F_{2}\left(H\right)\right)
-\end{equation}
-
-where $\sigma$ is the sigmoid function. Each $\alpha_i$ and $\beta_i$ indicates the importance of the trait-aware and trait-agnostic post representations for the final representation of the $i$-th post,  respectively. We then normalize them as $\alpha_i = \alpha_i /(\alpha_i + \beta_i )$ and $\beta_i = 1 - \alpha_i$. Using these gate weights,  we obtain the final trait-aware representation for the $i$-th post:
-
-\begin{equation}
-    \widetilde{G}_i = \alpha_i \times G_i + \beta_i \times H_i
-\end{equation}
-
-The matrix $\widetilde{G} \in \mathbb{R}^{N \times d}$ represents the final Trait Aware Post Representations.
-
-\subsection{Classifier}
-
-Since each user may have multiple posts,  we need to aggregate the post representations to obtain a single user representation for personality detection. However,  the order of posts from the same user can introduce bias and impact the effectiveness of personality detection,  as observed in prior works such as \cite{yang2021multi,  yang2023orders}. To deal with this,  we adopt a simple yet effective approach of average pooling,  similar to \cite{keh2019myers,  jiang2020automatic}.
-
-In this approach,  we compute the Personality Trait Aware User Representation for each user,  denoted as $U$,  by performing average pooling on the post representations. Specifically,  for a user with $N$ posts,  we compute their representation as follows:
-\begin{equation}
-U = \frac{1}{N} \sum_{i} \widetilde{G}_{i,:}
-\end{equation}
-
-Here,  $N$ is the number of posts for the user,  and $\widetilde{G}_{i,:}$ represents the representation of the $i$-th post. The resulting $U \in \mathbb{R}^{d}$ is the Personality Trait Aware User Representation used for personality detection.
-
-Based on the Personality Trait Aware User Representation $U$,  we utilize a linear transformation followed by a softmax function to predict each personality trait:
-
-\begin{equation}
-\begin{aligned}
-    \hat{y} = softmax(UW_u + b_u) \\
-\end{aligned}
-\end{equation}
-where $W_u \in \mathbb{R}^{d \times 2}$ is a trainable weight matrix,  and $b_u \in \mathbb{R}^{2}$ is a bias term.
-
-\subsection{Objective Function}
-
-During the training process,  the model aims to optimize its parameters to minimize the difference between the predicted probability distribution and the actual personality trait labels. To achieve this,  we use the binary cross-entropy loss as the loss function for all $T$ personality traits:
-
-\begin{equation}
-    \mathcal{L}=\sum_{t=1}^Ty_t\log\left(\widehat{y}_t\right)+(1-y_t)\log\left(1-\widehat{y}_t\right)
-\end{equation}
-where $y_t \in \{0,  1\}$ and $\hat{y}_t \in \{0,  1\}$ are the ground truth personality trait and the predicted logit,  respectively,  for the $t$-th personality trait.
-
-In this equation,  $y_t \in \{0,  1\}$ represents the ground truth personality trait label (either 0 or 1),  and $\hat{y}_t \in \{0,  1\}$ is the predicted logit for the $t$-th personality trait.
-
-% By using the binary cross-entropy loss function,  the model is encouraged to generate predicted probabilities that align closely with the true personality trait labels.
-This loss function is well-suited for binary classification tasks like personality trait prediction,  enabling the model to effectively learn the Trait-Aware User representation and improve the accuracy of personality detection based on the content of user posts.
+\section{Experiments}
 
 % 实验结果主要来自orders are unwanted,  Psycholinguistic Tripartite Graph Network for Personality Detection
 \renewcommand{\arraystretch}{1.5} % 设置行高倍数为1.5，增加行间距
@@ -724,8 +625,6 @@ TIEN
 Overall Macro-F1 (\%) results of TIEN and baseline Models on the Kaggle dataset and Pandora dataset,  where the best results are shown in bold.
 }
 \end{table*}
-
-\section{Experiments}
 
 \subsection{Datasets}
 
