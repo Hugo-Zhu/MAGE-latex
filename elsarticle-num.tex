@@ -485,34 +485,73 @@ $\omega_{k,e}^a(x)$ 表示其在当前输入下的参与权重，
 $\kappa$ 为低秩更新的缩放系数。
 通过上述机制，不同专家能够在共享群体知识的基础上，根据各自的贡献动态参与知识组合，从而更充分地整合群体内部多样化的个体知识。
 
-\subsubsection{联合计算与训练目标}
+\subsection{User-conditioned Personalized Expert Composition}
 
- 最后，我们将专家协作机制与竞争机制相结合，得到专家群体的输出：
+通过前述群体专家学习，我们为不同偏好方面下的用户群体构建了独立的 LoRA 专家团队。
+然而，如何根据当前用户的个性化需求有效组合这些群体知识仍然面临两个挑战。
+一方面，不同偏好方面的重要程度具有明显的场景依赖性，同一用户在不同 Query 下可能更加关注不同方面的偏好需求，例如技术问答更注重内容与解释深度，而邮件写作更注重表达风格与简洁性。
+另一方面，即使在同一偏好方面下，不同群体也具有不同的知识特征，其对当前用户和 Query 的适用程度可能存在差异。
+因此，直接对群体专家进行统一路由，难以充分建模偏好方面的重要性差异与群体知识的适用性差异。
+为此，我们提出层次化个性化专家路由机制，从偏好方面和用户群体两个层次动态分配专家权重。
+具体而言，方面级路由根据用户偏好与当前 Query 评估不同偏好方面的重要程度，群体级路由进一步衡量各方面下不同群体知识的适用程度，最终通过两级路由权重的组合，实现跨方面、跨群体的个性化专家选择与知识整合。
+
+具体而言，对于用户 $u$，我们利用第 \ref{sec:construction} 节提取的方面级偏好表示 $\{z_u^a\}_{a\in\mathcal A^*}$ 表征其个体偏好，并通过输入编码器获得当前 Query $x$ 的语义表示 $h_x$。
+首先，在方面级路由中，结合用户在偏好方面 $a$ 下的偏好表示与当前输入表示，计算该方面的参与权重：
+\begin{equation}
+\gamma_u^a(x)
+=
+\operatorname{Softmax}_{a\in\mathcal A^*}
+\left(
+f_{\mathrm{aspect}}(z_u^a,h_x)
+\right),
+\end{equation}
+
+其中，$f_{\mathrm{aspect}}(\cdot)$ 为可学习的方面级路由网络，$\gamma_u^a(x)$ 表示偏好方面 $a$ 对当前用户和输入的相对重要程度。
+
+随后，在群体级路由中，我们进一步衡量各偏好群体的知识与当前用户需求的匹配程度。对于方面 $a$ 下的群体 $\mathcal G_k^a$，其群体原型定义为：
 
 \begin{equation}
-h=
+c_k^a=
+\operatorname{Norm}
+\left(
+\frac{1}{|\mathcal G_k^a|}
+\sum_{v\in\mathcal G_k^a}z_v^a
+\right).
+\end{equation}
+
+其中，$c_k^a$ 表示对应群体的偏好特征中心。结合用户偏好、当前输入及群体原型，计算群体级参与权重：
+\begin{equation}
+\beta_{u,k}^a(x)
+=
+\operatorname{Softmax}_{k=1,\ldots,K_a}
+\left(
+f_{\mathrm{group}}(z_u^a,h_x,c_k^a)
+\right),
+\end{equation}
+其中，$f_{\mathrm{group}}(\cdot)$ 为可学习的群体级路由网络，$\beta_{u,k}^a(x)$ 表示群体 $\mathcal G_k^a$ 的专家团队对当前用户和输入的适用程度。
+通过动态调整群体权重，模型能够利用不同群体的互补知识，而不局限于用户预先所属的群体。
+
+最终，将方面级和群体级权重相结合，得到各专家团队的组合权重：
+
+\begin{equation}
+\alpha_{u,k}^a(x)
+=
+\gamma_u^a(x)\beta_{u,k}^a(x).
+\end{equation}
+
+记群体 $\mathcal G_k^a$ 的专家团队在某个适配线性层产生的增量输出为 $\Delta h_k^a(x)$，则该层的个性化输出表示为：
+
+\begin{equation}
+h_u(x)
+=
 xW_0+
-\mathcal M_{\mathrm{col}}
-\left(x;A_k^a,{B_{k,e}^a}{e=1}^{E}\right)
-\odot
-\mathcal M{\mathrm{cop}}
-\left(x;\theta_S,M_k^a\right),
+\sum_{a\in\mathcal A^*}
+\sum_{k=1}^{K_a}
+\alpha_{u,k}^a(x)\Delta h_k^a(x),
 \end{equation}
 
-其中，$\mathcal M_{\mathrm{col}}$ 和 $\mathcal M_{\mathrm{cop}}$ 分别表示专家协作模块和专家竞争模块，$\odot$ 表示逐元素乘法。专家协作模块通过共享特征投影和专家专属变换组织不同专家的知识表示，专家竞争模块则根据专家贡献及其交互关系动态调整专家参与程度。两者共同作用，使模型能够在共享群体知识的基础上充分利用不同专家的差异化知识。
-
-对于每个偏好方面下的每个用户群体，我们使用对应群体的全部历史交互数据独立训练其专家团队。训练过程中冻结预训练语言模型的参数，仅更新专家团队中的共享低秩矩阵、专家专属矩阵、Shapley 值估计网络以及专家交互矩阵。对于自回归语言建模任务，采用标准的下一词元预测目标：
-
-\begin{equation}
--\mathbb E_{(x,y)\sim\mathcal D_k^a}
-\left[
-\sum_{t=1}^{|y|}
-\log P_{\Theta_k^a}
-(y_t\mid x,y_{<t})
-\right],
-\end{equation}
-
-其中，$\Theta_k^a$ 表示群体 $\mathcal G_k^a$ 对应专家团队的全部可训练参数。通过上述训练过程，每个偏好群体均获得一个由多个协作专家组成的知识团队。不同偏好方面和不同用户群体分别形成独立的专家团队，为后续用户条件下的个性化专家组合提供基础。
+其中，$W_0$ 为冻结的预训练模型参数，$\Delta h_k^a(x)$ 为群体内部专家协作与竞争得到的增量输出。
+通过上述层次化路由机制，模型能够根据当前场景下不同偏好方面的重要程度及各群体知识的适用性，动态整合多方面、多群体的偏好知识，实现个性化生成。
 
 \subsection{User-conditioned Competitive Preference Routing}
 
