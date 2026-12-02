@@ -145,30 +145,23 @@
 相关工作待定
 
 \section{Preliminary}
+\label{sec:preliminary}
 
-First,  let's formulate the task of personalized LLM. 
-The main goal of PLLM is to generate user-specific reply $r_u$ for the current user query $q_u$ based on the given user's historical behavior record $H_u$.
-Formally, it can be expressed as \ref{eq:1}:
+个性化大语言模型（Personalized Large Language Model, PLLM）旨在根据用户的历史交互，为当前输入生成符合其个体偏好的回答。
+设用户集合为 $\mathcal U$，对于用户 $u\in\mathcal U$，其在当前交互之前的历史记录表示为 $H_u=\{(q_{u,i},r_{u,i})\}_{i=1}^{n_u}$，其中 $q_{u,i}$ 和 $r_{u,i}$ 分别表示历史 Query 与回答。给定当前 Query $q$，个性化生成任务可表示为：
 \begin{equation}
-    r_u = \operatorname{LLM}(q_u \mid H_u),
-\label{eq:1}
-\end{equation}
-where $h = \{h\}$ includes all user behaviors occurred before query time and each history entry can take one of two forms: either a task-specific query-response pair $h = (q_u, r_u)$ or plain text $h = t_u$.
-
-Assuming PLLM is parameterized by $\Theta$, the goal of the personalized LLM based on fine-tuning is to personalize the model by capturing the user-specific parameters $\Theta_u$, thereby optimizing the model's response generation as follows:
-
-\begin{equation}
-    r_u = \operatorname{LLM}(q_u \mid H_u, \Theta_u)
-\label{eq:1}
+    r_u=\operatorname{LLM}(q\mid H_u).
+    \label{eq:personalization_task}
 \end{equation}
 
-以往的方法要么直接利用用户数据训练得到用户特定参数要么利用每个群体的所有用户或代表性用户数据训练先训练多个群体共享参数然后组合得到用户特定参数$\Theta_{share}$。第一种方法对于数据要求很高且无法利用其他用户的个性化数据，因此我们主要关注第二类方法。但是目前的研究对于群体的划分都是单一，无法实现多方面偏好群体建模。专家为此我们会对所有用户进行多样化的群体划分，并在群体内部同时学习群体共享知识与个体差异化知识，最后根据个体的群体归属适配最适合当前用户的user-specific参数 $\Theta_u$。
+现有基于参数适配的个性化方法，一类利用单个用户的交互数据学习用户专属参数，另一类则通过跨用户共享知识构建可复用的群体适配参数。前者受限于用户历史数据的稀疏性；后者虽然能够利用跨用户信息，但单一的用户群体划分难以充分刻画多方面且相互交叉的共享偏好关系。为此，我们提出 MAGE：首先从多个互补偏好方面构建用户群体关系，再为每个群体学习能够兼顾共性与个体差异的专家团队，最后根据用户偏好与当前 Query 动态组合不同方面、不同群体的专家知识。与为用户学习固定专属参数不同，MAGE 通过动态专家组合实现面向当前输入的个性化适配。
 
 \section{Methodology}
 
-本节介绍 MAGE 的三个核心模块：语义引导的互补偏好划分、多样性感知的协作式群体专家学习，以及用户条件化的贡献感知竞争路由。
+本节介绍 MAGE 的三个核心模块：语义引导的互补偏好划分、群体内协作式偏好专家学习，以及层次化个性化专家路由。最后介绍两阶段训练策略。
 
 \subsection{Semantic-Guided Complementary Preference Partitioning}
+\label{sec:partition}
 
 为充分捕获用户之间多方面、交叉重叠的偏好共享关系，我们提出语义引导的互补偏好划分方法（Semantic-Guided Complementary Preference Partitioning, SGCP）。SGCP 的核心思想是从多个任务相关的偏好方面组织用户共享关系，并选择能够形成高质量且相互互补的群体划分，从而充分挖掘不同方面下的跨用户共享偏好知识。
 
@@ -179,6 +172,7 @@ Assuming PLLM is parameterized by $\Theta$, the goal of the personalized LLM bas
 通过上述设计，SGCP 能够根据不同任务自适应地发现用户偏好方面，并在保证各方面群体划分质量的基础上，减少跨方面重复的用户关系，为后续群体专家学习提供具有互补偏好覆盖范围的用户群体结构。
 
 \subsubsection{Task-aware Preference Aspect Discovery}
+\label{sec:aspect_discovery}
 
 任务相关的偏好方面是构建有效共享关系的基础。
 不同个性化任务关注的用户差异可能存在显著不同。
@@ -228,11 +222,12 @@ z_u^a=
 \operatorname{Enc}(p_u^a)
 \right),
 \end{equation}
-其中，$\operatorname{Enc}(\cdot)$ 表示所有用户及偏好方面共享的文本编码器，$\operatorname{Norm}(\cdot)$ 表示向量归一化操作。
+其中，$\operatorname{Enc}(\cdot)$ 表示所有用户及偏好方面共享的文本编码器，$\operatorname{Norm}(\cdot)$ 表示向量归一化操作。对于缺乏有效偏好证据的方面，不计算对应的偏好向量，而在后续路由中将其视为不可用方面。
 
 通过上述过程，每个用户获得一组方面级偏好表示，使不同用户能够在相同偏好方面下进行语义比较，为后续用户群体划分提供基础。
 
 \subsubsection{Complementarity-aware Preference Aspect Selection}
+\label{sec:aspect_selection}
 
 候选偏好方面的数量并不直接决定共享偏好知识的有效覆盖范围。
 首先，部分方面虽然具有明确的语义，但用户历史中可能缺乏足够的偏好证据，难以形成可靠的共享关系。
@@ -249,11 +244,10 @@ z_u^a=
 
 其中，缺乏有效偏好证据的用户对应 $q_u^a=0$。
 较高的 $S_a$ 表示该方面能够从训练用户历史中获得更广泛且充分的偏好证据。
-我们据此过滤证据支持不足的方面，避免在缺乏可靠偏好信号的情况下构建用户群体。
+我们通过阈值 $\tau_s$ 过滤 $S_a<\tau_s$ 的方面，避免在缺乏可靠偏好信号的情况下构建用户群体。
 
-% K 的取值在实验设置中补充
-对于通过初步过滤的候选方面，我们根据用户在该方面的偏好向量独立执行 K-Means 聚类，得到对应的群体划分 $g_a$。
-其中，$Z^a=\{z_u^a\mid u\in\mathcal U_a\}$ 表示方面 $a$ 下具有有效偏好表示的用户向量集合，$\mathcal U_a$ 为对应的有效用户集合。
+对于通过初步过滤的候选方面，我们根据用户在该方面的偏好向量独立执行 K-Means 聚类，得到群体划分 $g_a$ 和群体集合 $\mathcal G^a=\{\mathcal G_1^a,\ldots,\mathcal G_{K_a}^a\}$。
+其中，$Z^a=\{z_u^a\mid u\in\mathcal U_a\}$ 表示方面 $a$ 下具有有效偏好表示的用户向量集合，$\mathcal U_a$ 为对应的有效用户集合，$K_a$ 为聚类数量。
 
 由于缺乏真实的用户群体划分标签，我们采用无需外部标签、且能够同时衡量群体内部紧凑性和群体间分离度的轮廓系数（Silhouette Score）\cite{rousseeuw1987silhouettes} 评价各方面的聚类质量：
 
@@ -262,7 +256,7 @@ Q_a=\operatorname{Silhouette}(Z^a,g_a).
 \end{equation}
 
 较高的 $Q_a$ 表示同一群体内的用户在对应偏好方面具有更高的相似性，同时不同群体之间具有更好的区分度。
-我们据此过滤难以形成清晰群体结构的方面，减少低质量群体划分对后续专家学习的干扰。
+我们通过阈值 $\tau_q$ 过滤 $Q_a<\tau_q$ 的方面，减少低质量群体划分对后续专家学习的干扰。
 
 在保证各方面具有足够偏好证据和合理群体结构的基础上，我们进一步评估不同方面之间的关系冗余，并筛选能够提供互补用户关系的偏好方面。
 
@@ -280,7 +274,7 @@ NMI 是一种基于信息论的聚类相似性度量，能够衡量两个群体�
 其中，$G_a$ 和 $G_b$ 分别表示用户在两个偏好方面下的群体归属随机变量，$I(\cdot;\cdot)$ 表示互信息，$H(\cdot)$ 表示信息熵。
 NMI 的取值范围为 $[0,1]$，较高的 NMI 表示两个方面形成的群体结构具有较强的统计关联，而较低的 NMI 则表明二者有可能提供互补的用户关联信息。
 
-对于存在偏好信息缺失的情况，我们仅在两个方面均具有有效偏好表示的共同用户集合上计算 NMI，以保证群体划分比较基于相同的用户集合。
+对于存在偏好信息缺失的情况，我们仅在两个方面均具有有效偏好表示的共同用户集合上计算 NMI，并要求共同用户数量足以支持可靠比较，以保证群体划分比较基于相同的用户集合。
 具体定义为：
 
 \begin{equation}
@@ -336,7 +330,7 @@ R(a,\mathcal A_s)\leq\tau_r
 \right],
 \end{equation}
 
-其中，$\widehat Q_a\in[0,1]$ 为归一化后的群体质量得分，$\lambda$ 用于控制群体质量与关系互补性之间的权衡，$\tau_r$ 为最大关系冗余阈值。
+其中，$\widehat Q_a=(Q_a+1)/2\in[0,1]$ 为归一化后的群体质量得分，$\lambda$ 用于控制群体质量与关系互补性之间的权衡，$\tau_r$ 为最大关系冗余阈值。
 每轮选择完成后，将对应方面加入已选集合 $\mathcal A_s$。
 
 当达到预设的最大方面数量，或不存在满足互补性要求的剩余候选方面时，终止选择过程。
@@ -354,6 +348,7 @@ R(a,\mathcal A_s)\leq\tau_r
 通过上述设计，SGCP 将多方面偏好发现与跨方面关系互补性相结合，使最终群体结构既能够反映各方面内部的共享偏好，又能减少不同方面之间的关系冗余，从而为多方面群体知识学习提供更具互补性的用户关联结构。
 
 \subsection{Aspect-wise Collaborative Preference Expert Learning}
+\label{sec:expert_learning}
 
 通过前述多方面偏好划分，我们获得了不同偏好方面下的用户群体结构。
 然而，在特定方面具有相似偏好的用户并不意味着具有完全相同的个体特征。
@@ -363,7 +358,7 @@ R(a,\mathcal A_s)\leq\tau_r
 为此，我们提出群体内协作式偏好专家学习机制，在每个偏好群体中构建一个包含多个 LoRA 专家的专家团队，并利用竞争协作机制，使不同专家在共享群体知识的基础上形成差异化的知识表示，从而更充分地学习和整合群体内部多样化的个体知识。
 
 \subsubsection{群体专家构建}
-\label{sec:construction}
+\label{sec:expert_construction}
 
 对于偏好方面 $a$ 下的第 $k$ 个用户群体 $\mathcal G_k^a$，我们首先汇总群体内所有用户的历史交互数据，构建对应的群体训练数据集：
 
@@ -378,11 +373,11 @@ R(a,\mathcal A_s)\leq\tau_r
 
 \begin{equation}
 \mathcal E_k^a=
-\{
-\operatorname{Expert}{k,1}^a,
+\left\{
+\operatorname{Expert}_{k,1}^a,
 \ldots,
-\operatorname{Expert}{k,E}^a
-\}.
+\operatorname{Expert}_{k,E}^a
+\right\}.
 \end{equation}
 
 同一群体内的所有专家共享群体训练数据 $\mathcal D_k^a$，并通过后续的专家协作与竞争机制进行联合学习，以充分建模群体内部的共享知识与个体差异。
@@ -398,10 +393,10 @@ R(a,\mathcal A_s)\leq\tau_r
 $A_k^a\in\mathbb R^{d_{\mathrm{in}}\times r_A}$ 和
 $B_{k,e}^a\in\mathbb R^{r_B\times d_{\mathrm{out}}}$，
 其中 $r_A=Er_B$。
-对于输入表示 $x\in\mathbb R^{N\times d_{\mathrm{in}}}$，首先通过共享矩阵获得中间特征表示：
+对于该层输入表示 $X\in\mathbb R^{N\times d_{\mathrm{in}}}$，首先通过共享矩阵获得中间特征表示：
 
 \begin{equation}
-z_k^a=xA_k^a.
+z_k^a=XA_k^a.
 \end{equation}
 
 随后，沿低秩维度将 $z_k^a$ 均匀划分为 $E$ 个子空间：
@@ -429,61 +424,61 @@ h_{k,e}^a=z_{k,e}^aB_{k,e}^a,
 具体而言，传统 Shapley 值通过计算参与者在不同合作组合中的平均边际贡献，衡量其对整体收益的贡献。为了允许专家以连续程度参与知识组合，而非仅采用二元的参与或不参与决策，我们采用模糊 Shapley 值衡量专家的边际贡献：
 
 \begin{equation}
-\phi_i(x;\omega_i)
+\phi_i(X;\omega_i)
 =
-\int_{\mathbf s}
+\int_{\mathcal S(\omega_i)}
 \left[
-v_i(x,\omega_i,\mathbf s)
+v_i(X,\omega_i,\mathbf s)
 -
-v_i(x,0,\mathbf s)
-\right]d\mathbf s,
+v_i(X,0,\mathbf s)
+\right]\,d\mathbf s,
 \end{equation}
 
-其中，$\omega_i\in[0,1]$ 表示专家 $i$ 的参与程度，$\mathbf s$ 表示其他专家可能的参与组合，满足
-$\sum_{j\neq i}s_j=1-\omega_i$；
-$v_i(x,\omega_i,\mathbf s)$ 表示对应专家参与组合下的整体收益。
+其中，$\omega_i\in[0,1]$ 表示理论定义中专家 $i$ 的参与程度，$\mathbf s$ 表示其他专家可能的参与组合，其积分域 $\mathcal S(\omega_i)$ 满足 $\sum_{j\neq i}s_j=1-\omega_i$；
+$v_i(X,\omega_i,\mathbf s)$ 表示对应专家参与组合下的整体收益。
 该指标通过衡量专家参与前后的收益变化，刻画其在不同协作组合中的边际贡献。
 
 由于精确计算模糊 Shapley 值需要考虑大量可能的专家组合，计算成本较高，我们采用可学习的 MLP 网络对其进行近似估计：
 
 \begin{equation}
-\boldsymbol{\phi}(x;\theta_S)
+\boldsymbol{\phi}_k^a(X;\theta_{S,k}^a)
 =
 \operatorname{Softmax}
-\left(S(x;\theta_S)\right),
+\left(S_k^a(X;\theta_{S,k}^a)\right),
 \end{equation}
 
-其中，$S(\cdot)$ 表示 Shapley 值估计网络，$\theta_S$ 为其可学习参数，$\boldsymbol{\phi}\in\mathbb R^E$ 表示各专家的初始贡献权重。
+其中，$S(\cdot)$ 表示 Shapley 值估计网络，$\theta_{S,k}^a$ 为对应群体专家团队的可学习参数，$\boldsymbol{\phi}\in\mathbb R^E$ 表示各专家的初始贡献权重。
 
 在此基础上，为进一步建模不同专家之间的相互影响，我们为每个群体引入可学习的专家交互矩阵
 $M_k^a\in\mathbb R^{E\times E}$。
 其中，$M_{k,ij}^a$ 表示专家 $j$ 对专家 $i$ 的参与程度所产生的影响。通过交互矩阵对初始贡献权重进行调整，得到最终的专家参与权重：
 
 \begin{equation}
-\boldsymbol{\omega}_k^a(x)
+\boldsymbol{\omega}_k^a(X)
 =
 E M_k^a
-\boldsymbol{\phi}(x;\theta_S),
+\boldsymbol{\phi}_k^a(X;\theta_{S,k}^a),
 \end{equation}
 
 其中，$E$ 为专家数量，用于补偿多专家结构带来的缩放变化。
-交互矩阵初始化为单位矩阵，以保留训练初期专家自身的贡献，并在训练过程中逐步学习专家之间的交互关系。
+交互矩阵初始化为单位矩阵，以保留训练初期专家自身的贡献，并在训练过程中逐步学习专家之间的交互关系。注意，交互调整后的 $\boldsymbol{\omega}_k^a(X)$ 是专家参与系数，不要求保持 Softmax 概率归一化。
 
 最后，结合专家协作机制得到的特征表示与竞争机制得到的参与权重，我们对群体内多个专家的输出进行加权组合：
 
 \begin{equation}
-\Delta h_k^a
+\Delta h_k^a(X)
 =
 \kappa\sum_{e=1}^{E}
-\omega_{k,e}^a(x)h_{k,e}^a,
+\omega_{k,e}^a(X)h_{k,e}^a,
 \end{equation}
 
 其中，$h_{k,e}^a$ 表示第 $e$ 个专家的特征输出，
-$\omega_{k,e}^a(x)$ 表示其在当前输入下的参与权重，
-$\kappa$ 为低秩更新的缩放系数。
+$\omega_{k,e}^a(X)$ 表示其在当前输入下的参与权重，
+$\kappa$ 为低秩更新的缩放系数，按照所采用的专家协作结构统一设置。
 通过上述机制，不同专家能够在共享群体知识的基础上，根据各自的贡献动态参与知识组合，从而更充分地整合群体内部多样化的个体知识。
 
-\subsection{User-conditioned Personalized Expert Composition}
+\subsection{Hierarchical Personalized Expert Routing}
+\label{sec:hierarchical_routing}
 
 通过前述群体专家学习，我们为不同偏好方面下的用户群体构建了独立的 LoRA 专家团队。
 然而，如何根据当前用户的个性化需求有效组合这些群体知识仍然面临两个挑战。
@@ -493,18 +488,18 @@ $\kappa$ 为低秩更新的缩放系数。
 为此，我们提出层次化个性化专家路由机制，从偏好方面和用户群体两个层次动态分配专家权重。
 具体而言，方面级路由根据用户偏好与当前 Query 评估不同偏好方面的重要程度，群体级路由进一步衡量各方面下不同群体知识的适用程度，最终通过两级路由权重的组合，实现跨方面、跨群体的个性化专家选择与知识整合。
 
-具体而言，对于用户 $u$，我们利用第 \ref{sec:construction} 节提取的方面级偏好表示 $\{z_u^a\}_{a\in\mathcal A^*}$ 表征其个体偏好，并通过输入编码器获得当前 Query $x$ 的语义表示 $h_x$。
+具体而言，对于用户 $u$，我们利用第 \ref{sec:aspect_discovery} 节提取的方面级偏好表示 $\{z_u^a\}_{a\in\mathcal A_u}$ 表征其个体偏好，其中 $\mathcal A_u=\{a\in\mathcal A^*\mid q_u^a>0\}$ 表示该用户具有有效偏好证据的方面。对于当前 Query $q$，通过输入编码器得到语义表示 $h_q=\operatorname{QueryEncoder}(q)$。在路由时对无效方面进行掩码，不使其参与权重归一化；若 $\mathcal A_u$ 为空，则退化为不使用偏好专家的基础模型生成。
 首先，在方面级路由中，结合用户在偏好方面 $a$ 下的偏好表示与当前输入表示，计算该方面的参与权重：
 \begin{equation}
-\gamma_u^a(x)
+\gamma_u^a(q)
 =
-\operatorname{Softmax}_{a\in\mathcal A^*}
+\operatorname{Softmax}_{a\in\mathcal A_u}
 \left(
-f_{\mathrm{aspect}}(z_u^a,h_x)
+f_{\mathrm{aspect}}(z_u^a,h_q)
 \right),
 \end{equation}
 
-其中，$f_{\mathrm{aspect}}(\cdot)$ 为可学习的方面级路由网络，$\gamma_u^a(x)$ 表示偏好方面 $a$ 对当前用户和输入的相对重要程度。
+其中，$f_{\mathrm{aspect}}(\cdot)$ 为可学习的方面级路由网络，$\gamma_u^a(q)$ 表示偏好方面 $a$ 对当前用户和输入的相对重要程度。
 
 随后，在群体级路由中，我们进一步衡量各偏好群体的知识与当前用户需求的匹配程度。对于方面 $a$ 下的群体 $\mathcal G_k^a$，其群体原型定义为：
 
@@ -517,47 +512,46 @@ c_k^a=
 \right).
 \end{equation}
 
-其中，$c_k^a$ 表示对应群体的偏好特征中心。结合用户偏好、当前输入及群体原型，计算群体级参与权重：
+其中，$c_k^a$ 表示根据第 \ref{sec:aspect_selection} 节的有效用户聚类结果计算的固定群体原型。结合用户偏好、当前输入及群体原型，计算群体级参与权重：
 \begin{equation}
-\beta_{u,k}^a(x)
+\beta_{u,k}^a(q)
 =
 \operatorname{Softmax}_{k=1,\ldots,K_a}
 \left(
-f_{\mathrm{group}}(z_u^a,h_x,c_k^a)
+f_{\mathrm{group}}(z_u^a,h_q,c_k^a)
 \right),
 \end{equation}
-其中，$f_{\mathrm{group}}(\cdot)$ 为可学习的群体级路由网络，$\beta_{u,k}^a(x)$ 表示群体 $\mathcal G_k^a$ 的专家团队对当前用户和输入的适用程度。
+其中，$f_{\mathrm{group}}(\cdot)$ 为可学习的群体级路由网络，$\beta_{u,k}^a(q)$ 表示群体 $\mathcal G_k^a$ 的专家团队对当前用户和输入的适用程度。
 通过动态调整群体权重，模型能够利用不同群体的互补知识，而不局限于用户预先所属的群体。
 
 最终，将方面级和群体级权重相结合，得到各专家团队的组合权重：
 
 \begin{equation}
-\alpha_{u,k}^a(x)
+\alpha_{u,k}^a(q)
 =
-\gamma_u^a(x)\beta_{u,k}^a(x).
+\gamma_u^a(q)\beta_{u,k}^a(q).
 \end{equation}
 
-记群体 $\mathcal G_k^a$ 的专家团队在某个适配线性层产生的增量输出为 $\Delta h_k^a(x)$，则该层的个性化输出表示为：
+记该线性层的隐藏状态输入为 $X$，群体 $\mathcal G_k^a$ 的专家团队对 $X$ 产生的增量输出为 $\Delta h_k^a(X)$，则该层的个性化输出表示为：
 
 \begin{equation}
-h_u(x)
+h_u(X;q)
 =
-xW_0+
-\sum_{a\in\mathcal A^*}
+XW_0+
+\sum_{a\in\mathcal A_u}
 \sum_{k=1}^{K_a}
-\alpha_{u,k}^a(x)\Delta h_k^a(x),
+\alpha_{u,k}^a(q)\Delta h_k^a(X),
 \end{equation}
 
-其中，$W_0$ 为冻结的预训练模型参数，$\Delta h_k^a(x)$ 为群体内部专家协作与竞争得到的增量输出。
+其中，$W_0$ 为冻结的预训练模型参数，$\Delta h_k^a(X)$ 为群体内部专家协作与竞争得到的增量输出。
 通过上述层次化路由机制，模型能够根据当前场景下不同偏好方面的重要程度及各群体知识的适用性，动态整合多方面、多群体的偏好知识，实现个性化生成。
 
 在实际训练中，我们采用两阶段训练策略，将群体知识学习与个性化专家组合解耦。
 第一阶段，冻结基础语言模型参数，利用各偏好群体的历史交互数据分别训练对应的专家团队，以学习群体内部的共享知识与个体差异。
-第二阶段，冻结基础语言模型及所有群体专家团队，仅通过监督微调优化层次化路由器，使其能够根据用户偏好与当前 Query，动态分配不同偏好方面及其对应群体专家团队的组合权重。
+第二阶段，冻结基础语言模型及所有群体专家团队，仅通过监督微调优化层次化路由器，使其能够根据用户偏好与当前 Query，动态分配不同偏好方面及其对应群体专家团队的组合权重。两个阶段均采用标准的自回归监督训练目标；构建用户偏好条件时，仅使用当前目标回答之前可用的历史交互，避免目标信息泄漏。
 
 \section{Experiments}
 
-% 实验结果主要来自orders are unwanted,  Psycholinguistic Tripartite Graph Network for Personality Detection
 \renewcommand{\arraystretch}{1.5} % 设置行高倍数为1.5，增加行间距
 \begin{table*}[ht]
 \small
