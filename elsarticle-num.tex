@@ -206,6 +206,8 @@ MAGE 的整体框架如图~\ref{fig:framework} 所示，包含三个核心模块
 \label{sec:partition}
 
 语义引导的互补偏好划分（Semantic-Guided Complementary Preference Partitioning, PP）包含任务感知的偏好方面发现（Task-aware Preference Aspect Discovery）和互补性感知的偏好方面选择（Complementarity-aware Preference Aspect Selection）两个阶段。
+% 第一阶段自动发现与任务相关多样化的偏好方面，第二阶段控制方面质量
+% 第一阶段重点 “自动”，“多样化”；第二阶段重点“质量”
 Task-aware Preference Aspect Discovery 阶段，MAGE 结合任务描述与代表性用户的历史交互，利用 LLM 自动发现多样化的候选偏好方面，并提取全部训练用户的方面级偏好表示。
 Task-aware Preference Aspect Discovery 阶段，MAGE 对不同候选方面分别进行用户聚类，并结合偏好证据充分性、群体划分质量与跨方面关系互补性，筛选高质量且相互互补的偏好方面及其对应的用户群体划分，为后续专家学习提供多方面用户群体结构。
 
@@ -329,7 +331,7 @@ a\in\mathcal A_{\mathrm{valid}}\setminus\mathcal A_s\
 最终，得到偏好方面集合 $\mathcal A^*=\mathcal A_s$ 及其对应的固定群体划分：
 
 \begin{equation}
-{\mathcal G^a\mid a\in\mathcal A^*},
+\{\mathcal G^a\mid a\in\mathcal A^*\},
 \end{equation}
 用于后续群体专家构建。
 
@@ -338,21 +340,21 @@ a\in\mathcal A_{\mathrm{valid}}\setminus\mathcal A_s\
 \subsection{Aspect-wise Collaborative Preference Expert Learning}
 \label{sec:expert_learning}
 
-群体内协作式偏好专家学习（Expert Learning, EL）针对 PP 构建的各偏好方面下的每个用户群体，分别建立由多个 LoRA 专家组成的专家团队，并通过共享特征学习与贡献感知的竞争协作机制，联合学习群体共享知识与内部的个体差异化知识。
+群体内协作式偏好专家学习（Expert Learning, EL）针对 PP 最终筛选出的各偏好方面下的每个用户群体，分别建立由多个 LoRA 专家组成的专家团队，并通过共享特征学习与贡献感知的竞争协作机制，联合学习群体共享知识与内部的个体差异化知识。
 具体而言，EL 通过共享低秩特征投影，使群体内多个专家共同学习用户之间的共享偏好。
 同时，引入贡献感知的竞争协作机制，动态协调各专家的学习贡献及其相互作用，促进专家形成差异化且相互补充的知识表示，从而兼顾群体共享知识与个体偏好差异。
 
 \subsubsection{群体专家构建}
 \label{sec:expert_construction}
 
-对于偏好方面 $a$ 下的第 $k$ 个用户群体 $\mathcal G_k^a$，我们首先汇总群体内所有用户的历史交互数据，构建对应的群体训练数据集：
+对于 PP 最终得到的偏好方面集合 $\mathcal A^*$，EL 针对每个偏好方面 $a\in\mathcal A^*$ 下的用户群体 $\mathcal G_k^a$，汇总群体内所有用户的历史交互数据，构建对应的群体训练数据集：
 
 \begin{equation}
 \mathcal D_k^a=
-\bigcup_{u\in\mathcal G_k^a}\mathcal D_u,
+\bigcup_{u\in\mathcal G_k^a}H_u,
 \end{equation}
 
-其中，$\mathcal D_u$ 表示用户 $u$ 的历史交互数据，$\mathcal D_k^a$ 表示群体 $\mathcal G_k^a$ 的训练数据集。
+其中，$H_u$ 表示用户 $u$ 的历史交互数据，$\mathcal D_k^a$ 表示群体 $\mathcal G_k^a$ 的训练数据集。
 
 随后，我们为每个群体独立构建包含 $E$ 个 LoRA 专家的专家团队：
 
@@ -381,24 +383,24 @@ $B_{k,e}^a\in\mathbb R^{r_B\times d_{\mathrm{out}}}$，
 对于该层输入表示 $X\in\mathbb R^{N\times d_{\mathrm{in}}}$，首先通过共享矩阵获得中间特征表示：
 
 \begin{equation}
-z_k^a=XA_k^a.
+T_k^a=XA_k^a.
 \end{equation}
 
-随后，沿低秩维度将 $z_k^a$ 均匀划分为 $E$ 个子空间：
+随后，沿低秩维度将 $T_k^a$ 均匀划分为 $E$ 个子空间：
 
 \begin{equation}
-z_{k,e}^a=\operatorname{Split}(z_k^a)_e,
+T_{k,e}^a=\operatorname{Split}(T_k^a)_e,
 \quad e=1,\ldots,E.
 \end{equation}
 
 每个专家利用对应的专属矩阵进行特征变换，得到专家输出：
 
 \begin{equation}
-h_{k,e}^a=z_{k,e}^aB_{k,e}^a,
+h_{k,e}^a=T_{k,e}^aB_{k,e}^a,
 \end{equation}
 
 其中，$h_{k,e}^a\in\mathbb R^{N\times d_{\mathrm{out}}}$ 表示第 $e$ 个专家的输出。
-通过共享矩阵 $A_k^a$，不同专家能够学习群体内的共享特征，通过独立的专家矩阵 $B_{k,e}^a$，不同专家能够对各自的低秩特征进行差异化变换，为群体内部多样化知识的学习与整合提供基础。
+共享矩阵 $A_k^a$ 为群体内不同专家提供统一的低秩特征空间，而专家专属矩阵 $B_{k,e}^a$ 则对各自的特征子空间进行独立变换，使不同专家能够在共享特征基础上形成差异化的知识表示，为群体内部多样化知识的学习与整合提供基础。
 
 \subsubsection{专家竞争机制}
 
@@ -409,18 +411,18 @@ h_{k,e}^a=z_{k,e}^aB_{k,e}^a,
 具体而言，传统 Shapley 值通过计算参与者在不同合作组合中的平均边际贡献，衡量其对整体收益的贡献。为了允许专家以连续程度参与知识组合，而非仅采用二元的参与或不参与决策，我们采用模糊 Shapley 值衡量专家的边际贡献：
 
 \begin{equation}
-\phi_i(X;\omega_i)
+\phi_i(X;\xi_i)
 =
-\int_{\mathcal S(\omega_i)}
+\int_{\mathcal S(\xi_i)}
 \left[
-v_i(X,\omega_i,\mathbf s)
+v_i(X,\xi_i,\mathbf s)
 -
 v_i(X,0,\mathbf s)
 \right]\,d\mathbf s,
 \end{equation}
 
-其中，$\omega_i\in[0,1]$ 表示理论定义中专家 $i$ 的参与程度，$\mathbf s$ 表示其他专家可能的参与组合，其积分域 $\mathcal S(\omega_i)$ 满足 $\sum_{j\neq i}s_j=1-\omega_i$；
-$v_i(X,\omega_i,\mathbf s)$ 表示对应专家参与组合下的整体收益。
+其中，$\xi_i\in[0,1]$ 表示理论定义中专家 $i$ 的参与程度，$\mathbf s$ 表示其他专家可能的参与组合，其积分域 $\mathcal S(\xi_i)$ 满足 $\sum_{j\neq i}s_j=1-\xi_i$；
+$v_i(X,\xi_i,\mathbf s)$ 表示对应专家参与组合下的整体收益。
 该指标通过衡量专家参与前后的收益变化，刻画其在不同协作组合中的边际贡献。
 
 由于精确计算模糊 Shapley 值需要考虑大量可能的专家组合，计算成本较高，我们采用可学习的 MLP 网络对其进行近似估计：
@@ -432,11 +434,12 @@ $v_i(X,\omega_i,\mathbf s)$ 表示对应专家参与组合下的整体收益。
 \left(S_k^a(X;\theta_{S,k}^a)\right),
 \end{equation}
 
-其中，$S(\cdot)$ 表示 Shapley 值估计网络，$\theta_{S,k}^a$ 为对应群体专家团队的可学习参数，$\boldsymbol{\phi}\in\mathbb R^E$ 表示各专家的初始贡献权重。
+其中，$S_k^a(\cdot)$ 表示输出 $E$ 维专家贡献估计的 Shapley 值估计网络，$\theta_{S,k}^a$ 为对应群体专家团队的可学习参数，$\boldsymbol{\phi}_k^a\in\mathbb R^E$ 表示各专家的初始贡献权重。
 
 在此基础上，为进一步建模不同专家之间的相互影响，我们为每个群体引入可学习的专家交互矩阵
 $M_k^a\in\mathbb R^{E\times E}$。
-其中，$M_{k,ij}^a$ 表示专家 $j$ 对专家 $i$ 的参与程度所产生的影响。通过交互矩阵对初始贡献权重进行调整，得到最终的专家参与权重：
+其中，$M_{k,ij}^a$ 表示专家 $j$ 的初始参与权重对专家 $i$ 的最终参与程度所产生的影响。
+通过交互矩阵对初始贡献权重进行调整，得到最终的专家参与权重：
 
 \begin{equation}
 \boldsymbol{\omega}_k^a(X)
@@ -445,8 +448,8 @@ E M_k^a
 \boldsymbol{\phi}_k^a(X;\theta_{S,k}^a),
 \end{equation}
 
-其中，$E$ 为专家数量，用于补偿多专家结构带来的缩放变化。
-交互矩阵初始化为单位矩阵，以保留训练初期专家自身的贡献，并在训练过程中逐步学习专家之间的交互关系。注意，交互调整后的 $\boldsymbol{\omega}_k^a(X)$ 是专家参与系数，不要求保持 Softmax 概率归一化。
+其中，$E$ 为专家数量，用于补偿 Softmax 归一化带来的权重缩放。
+交互矩阵初始化为单位矩阵，以保留训练初期各专家自身的贡献，并在训练过程中逐步学习专家之间的交互关系。交互调整后的 $\boldsymbol{\omega}_k^a(X)$ 表示专家参与系数，不要求保持 Softmax 概率归一化。
 
 最后，结合专家协作机制得到的特征表示与竞争机制得到的参与权重，我们对群体内多个专家的输出进行加权组合：
 
@@ -460,6 +463,7 @@ E M_k^a
 其中，$h_{k,e}^a$ 表示第 $e$ 个专家的特征输出，
 $\omega_{k,e}^a(X)$ 表示其在当前输入下的参与权重，
 $\kappa$ 为低秩更新的缩放系数，按照所采用的专家协作结构统一设置。
+$\Delta h_k^a(X)$ 表示群体专家团队产生的低秩更新，并与基础语言模型对应线性层的原始输出相结合。
 通过上述机制，不同专家能够在共享群体知识的基础上，根据各自的贡献动态参与知识组合，从而更充分地整合群体内部多样化的个体知识。
 
 \subsection{Hierarchical Personalized Expert Routing}
