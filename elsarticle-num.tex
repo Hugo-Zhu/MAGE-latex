@@ -146,12 +146,11 @@
 （2）群体共享知识与个体差异的协同学习。 在建立多方面用户群体后，同一群体内的用户虽然具有相似的方面级偏好，但仍然可能存在不同的知识背景、具体兴趣和个性化需求。仅依赖单一专家容易将多样化的用户偏好混合在统一的参数表示中，而简单增加专家数量又可能导致不同专家学习到重复的知识。因此，在充分利用群体共享数据的基础上，促进多个专家的差异化学习与有效协作，是兼顾群体共享知识和个体差异的关键。
 （3）多方面群体专家的个性化组合。 通过多方面群体划分与协作式专家学习，可以构建覆盖丰富偏好知识的群体专家体系。然而，不同专家所学习的知识并非对所有用户和输入场景都同样适用。同一用户在不同场景下对各偏好方面的需求可能发生变化，而同一方面下不同群体的知识也可能具有不同的适用程度。因此，根据用户偏好与当前输入动态确定各偏好方面的重要程度，并进一步组合相应的群体专家，对于充分发挥多方面共享偏好知识的个性化价值至关重要。
 
-我了解决上述挑战，我们提出 MAGE，一种面向个性化大语言模型的多方面群体专家学习与层次化组合框架。MAGE 旨在充分捕获用户之间多方面、交叉重叠的共享偏好关系，并通过群体内多专家协作学习保留个体差异，最终根据用户的个性化需求动态组合不同偏好方面和用户群体的专家知识。具体而言，MAGE 包含以下三个核心模块。
+为了解决上述挑战，我们提出 MAGE，一种面向个性化大语言模型的多方面群体专家学习与层次化组合框架。MAGE 旨在充分捕获用户之间多方面、交叉重叠的共享偏好关系，并通过群体内多专家协作学习保留个体差异，最终根据用户的个性化需求动态组合不同偏好方面和用户群体的专家知识。具体而言，MAGE 包含以下三个核心模块。
 
-为了解决这三个问题，我们提出了 MAP。
-为了解决挑战一，MAGE 提出了语义引导的互补偏好划分方法（Semantic-Guided Complementary Preference Partitioning, SGCP）。首先，结合任务描述与代表性用户的历史交互，利用 LLM 自动发现任务相关的候选偏好方面，并提取所有用户在不同方面下的偏好表示；随后，通过偏好证据充分性与群体划分质量评估，筛选能够形成可靠用户群体的偏好方面；进一步衡量不同方面之间的群体关系相似性，通过互补性感知的方面选择策略，构建多方面、相互互补的用户群体结构。
-为了解决挑战二，MAGE 提出了群体内协作式偏好专家学习方法（Aspect-wise Collaborative Preference Expert Learning）。针对每个偏好群体，构建由多个 LoRA 专家组成的专家团队，利用群体内所有用户的历史交互进行联合训练。在此基础上，通过共享低秩特征投影与专家专属变换，使不同专家在学习群体共享特征的同时形成差异化的知识表示；进一步引入贡献感知的专家竞争与交互机制，动态协调不同专家的参与程度，促进群体内部共享知识与个体差异化知识的协同学习。
-为了解决挑战三，MAGE 提出了层次化个性化专家路由方法（Hierarchical Personalized Expert Routing）。首先，结合用户在不同偏好方面下的表示与当前输入信息，动态评估各偏好方面对当前生成任务的重要程度；随后，进一步引入群体偏好原型，衡量各方面下不同群体专家与当前用户及输入的适配程度；最后，通过联合方面级与群体级路由权重，动态组合不同偏好方面和用户群体的专家知识，实现面向用户个体需求与当前场景的个性化生成。
+为了解决挑战一，MAGE 提出了语义引导的互补偏好划分方法（Semantic-Guided Complementary Preference Partitioning, PP）。PP 首先结合任务描述与用户的历史交互，利用 LLM 针对不同任务自动发现多样化的候选偏好方面，并提取全部训练用户的方面级偏好表示。随后，分别构建各方面下的用户群体，并结合群体内一致性与跨方面互补性筛选偏好方面，形成多方面、相互互补的用户群体结构。
+为了解决挑战二，MAGE 提出了群体内协作式偏好专家学习方法（Aspect-wise Collaborative Preference Expert Learning, EL）。EL 首先针对每个偏好群体，构建由多个 LoRA 专家组成的专家团队，利用群体内所有用户的历史交互进行联合训练。在此基础上，通过共享低秩特征投影与专家专属变换，使不同专家在学习群体共享特征的同时形成差异化的知识表示。并进一步引入贡献感知的专家竞争与交互机制，动态协调不同专家的参与程度，促进群体内部共享知识与个体差异化知识的协同学习。
+为了解决挑战三，MAGE 提出了层次化个性化专家路由方法（Hierarchical Personalized Expert Routing, ER）。ER 首先结合用户在不同偏好方面下的表示与当前输入信息，动态评估各偏好方面对当前生成任务的重要程度。随后，进一步引入群体偏好原型，衡量各方面下不同群体专家与当前用户及输入的适配程度。最后，通过联合方面级与群体级路由权重，动态组合不同偏好方面和用户群体的专家知识，实现面向用户个体需求与当前场景的个性化生成。
 通过上述机制，MAGE 能够从多个互补的偏好方面充分挖掘用户之间的共享偏好关系，并通过群体内多专家的协作学习，在利用群体共享知识的同时保留多样化的个体差异。
 
 我们通过广泛的实验验证了 MAGE 在个性化文本生成任务中的有效性。实验结果表明，充分挖掘用户之间多方面的共享偏好关系，并在群体知识学习过程中保留个体差异，对于提升大语言模型的个性化生成能力具有重要意义。本文的主要贡献总结如下：
@@ -172,7 +171,7 @@
 
 \paragraph{Personalized Large Language Models.}
 个性化大语言模型（Personalized Large Language Model, PLLM）旨在利用用户的历史交互信息，使模型生成符合其个体偏好的回答。
-设用户集合为 $\mathcal U$，用户 $u\in\mathcal U$ 的历史交互表示为 $H_u={(q_{u,i},r_{u,i})}{i=1}^{n_u}$，其中 $q{u,i}$ 和 $r_{u,i}$ 分别表示用户 $u$ 的历史 Query 与回答。
+设用户集合为 $\mathcal U$，用户 $u\in\mathcal U$ 的历史交互表示为 $H_u=\{(q_{u,i},r_{u,i})\}_{i=1}^{n_u}$，其中 $q_{u,i}$ 和 $r_{u,i}$ 分别表示用户 $u$ 的历史 Query 与回答。
 形式化地，给定目标用户 $u$ 和当前 Query $q$，个性化回答生成过程可以表示为：
 \begin{equation}
 \hat r_u=\operatorname{LLM}(q\mid H_u).
@@ -182,14 +181,14 @@
 \paragraph{Group-based Expert Personalization.}
 
 基于群体专家的个性化方法通过利用不同用户之间的偏好相似性，构建可跨用户共享的偏好专家，并根据目标用户的个性化需求组合专家知识。
-具体而言，设用户群体集合为 $\mathcal G={G_1,\ldots,G_K}$，其中 $G_k\subseteq\mathcal U$ 表示第 $k$ 个用户群体。
+具体而言，设用户群体集合为 $\mathcal G=\{G_1,\ldots,G_K\}$，其中 $G_k\subseteq\mathcal U$ 表示第 $k$ 个用户群体。
 对于每个群体 $G_k$，利用其成员的历史交互数据学习对应的群体专家 $E_k$，以捕获群体内的共享偏好知识。
 给定目标用户 $u$ 及当前 Query $q$，通过个性化路由机制计算各群体专家的组合权重 $\boldsymbol{\alpha}(u,q)$，并将相关专家知识整合到基础语言模型中，生成个性化回答。上述过程可形式化表示为：
 \begin{equation}
 \hat r_u =
 \operatorname{LLM}\left(
 q;\theta_0,
-{(\alpha_k(u,q),E_k)}_{k=1}^{K}
+\{(\alpha_k(u,q),E_k)\}_{k=1}^{K}
 \right),
 \label{eq:group_expert_personalization}
 \end{equation}
@@ -200,7 +199,7 @@ q;\theta_0,
 MAGE 的整体框架如图~\ref{fig:framework} 所示，包含三个核心模块：语义引导的互补偏好划分（PP）、群体内协作式偏好专家学习（EL）和层次化个性化专家路由（ER）。
 首先，PP 结合任务特点与用户个性化信息，自动发现多样化的潜在偏好方面，并通过群体划分质量与跨方面互补性评估，构建多方面、相互互补的用户群体结构。
 随后，EL 针对各偏好方面下的不同用户群体，分别构建具有共享特征学习与贡献感知竞争机制的专家团队，促进群体共享知识与个体差异化知识的协同学习。
-最后，ER 最后，ER 根据用户偏好与当前输入，首先在方面级动态确定不同偏好方面的重要程度，再在群体级评估各方面下不同群体专家团队的适用程度，通过两级路由实现多方面共享偏好知识的个性化整合。
+最后，ER 根据用户偏好与当前输入，首先在方面级动态确定不同偏好方面的重要程度，再在群体级评估各方面下不同群体专家团队的适用程度，通过两级路由实现多方面共享偏好知识的个性化整合。
 
 \subsection{Semantic-Guided Complementary Preference Partitioning}
 \label{sec:partition}
@@ -208,8 +207,8 @@ MAGE 的整体框架如图~\ref{fig:framework} 所示，包含三个核心模块
 语义引导的互补偏好划分（Semantic-Guided Complementary Preference Partitioning, PP）包含任务感知的偏好方面发现（Task-aware Preference Aspect Discovery）和互补性感知的偏好方面选择（Complementarity-aware Preference Aspect Selection）两个阶段。
 % 第一阶段自动发现与任务相关多样化的偏好方面，第二阶段控制方面质量
 % 第一阶段重点 “自动”，“多样化”；第二阶段重点“质量”
-Task-aware Preference Aspect Discovery 阶段，MAGE 结合任务描述与代表性用户的历史交互，利用 LLM 自动发现多样化的候选偏好方面，并提取全部训练用户的方面级偏好表示。
-Task-aware Preference Aspect Discovery 阶段，MAGE 对不同候选方面分别进行用户聚类，并结合偏好证据充分性、群体划分质量与跨方面关系互补性，筛选高质量且相互互补的偏好方面及其对应的用户群体划分，为后续专家学习提供多方面用户群体结构。
+首先，在 Task-aware Preference Aspect Discovery 阶段，PP 结合任务描述与采样用户的历史交互，利用 LLM 自动发现多样化的候选偏好方面，并提取全部训练用户的方面级偏好表示。
+随后，在 Complementarity-aware Preference Aspect Selection 阶段，PP 对不同候选方面分别进行用户聚类，并结合群体内一致性与跨方面互补性筛选偏好方面及其对应的用户群体划分，为后续专家学习提供多方面用户群体结构。
 
 \subsubsection{Task-aware Preference Aspect Discovery}
 \label{sec:aspect_discovery}
@@ -238,14 +237,14 @@ s_u = \operatorname{LLM}_{\mathrm{summary}}(H_u),
 每个方面包含明确的语义定义，用于描述当前任务中一种具有可观察差异的用户偏好特征。
 
 得到多样化的候选偏好方面后，我们进一步对全部训练用户进行方面级偏好提取，以获得每个用户在不同偏好方面下的具体偏好信息。
-具体而言，对于用户 $u$ 和偏好方面 $a$，我们利用 LLM 根据其历史交互提取对应的偏好描述及其证据置信度：
+具体而言，对于用户 $u$ 和偏好方面 $a$，我们利用 LLM 根据其历史交互提取对应的偏好描述：
 
 \begin{equation}
-(p_u^a,q_u^a)=
+p_u^a=
 \operatorname{LLM}_{\mathrm{extract}}(H_u,a),
 \end{equation}
 
-其中，$p_u^a$ 表示用户在方面 $a$ 下的偏好描述，$q_u^a\in[0,1]$ 表示用户历史对该偏好描述的证据支持程度。
+其中，$p_u^a$ 表示用户在方面 $a$ 下的偏好描述。
 
 随后，我们采用共享文本编码器将用户的方面级偏好描述映射到统一的语义向量空间：
 
@@ -299,7 +298,7 @@ p_{ij}^{a,b}
 基于上述两个指标，我们首先根据群体内一致性得分 $Q_a$ 过滤低质量偏好方面，得到有效候选方面集合：
 
 \begin{equation}
-\{a\in\mathcal A_c\mid Q_a\geq\tau_q\},
+\mathcal A_{\mathrm{valid}}=\{a\in\mathcal A_c\mid Q_a\geq\tau_q\},
 \end{equation}
 其中，$\tau_q$ 为群体内一致性阈值。
 随后，我们采用贪心策略，联合考虑群体内一致性与跨方面互补性，逐步选择高质量且相互互补的偏好方面。
@@ -310,13 +309,13 @@ a_1=
 \widehat Q_a,
 \end{equation}
 
-并初始化已选方面集合 $\mathcal A_s={a_1}$。
+并初始化已选方面集合 $\mathcal A_s=\{a_1\}$。
 随后，每轮从剩余候选方面中选择兼顾群体内一致性与跨方面互补性的方面：
 
 \begin{equation}
 a^*=
 \arg\max_{\substack{
-a\in\mathcal A_{\mathrm{valid}}\setminus\mathcal A_s\
+a\in\mathcal A_{\mathrm{valid}}\setminus\mathcal A_s\\
 \max_{b\in\mathcal A_s}R(a,b)\leq\tau_r
 }}
 \left[
@@ -331,7 +330,7 @@ a\in\mathcal A_{\mathrm{valid}}\setminus\mathcal A_s\
 最终，得到偏好方面集合 $\mathcal A^*=\mathcal A_s$ 及其对应的固定群体划分：
 
 \begin{equation}
-\{\mathcal G^a\mid a\in\mathcal A^*\},
+\mathcal G^*=\{\mathcal G^a\mid a\in\mathcal A^*\},
 \end{equation}
 用于后续群体专家构建。
 
@@ -449,7 +448,7 @@ E M_k^a
 \end{equation}
 
 其中，$E$ 为专家数量，用于补偿 Softmax 归一化带来的权重缩放。
-交互矩阵初始化为单位矩阵，以保留训练初期各专家自身的贡献，并在训练过程中逐步学习专家之间的交互关系。交互调整后的 $\boldsymbol{\omega}_k^a(X)$ 表示专家参与系数，不要求保持 Softmax 概率归一化。
+交互矩阵初始化为单位矩阵，以保留训练初期各专家自身的贡献，并在训练过程中逐步学习专家之间的交互关系。交互调整后的 $\boldsymbol{\omega}_k^a(X)$ 表示专家参与系数。
 
 最后，结合专家协作机制得到的特征表示与竞争机制得到的参与权重，我们对群体内多个专家的输出进行加权组合：
 
@@ -474,12 +473,12 @@ $\Delta h_k^a(X)$ 表示群体专家团队产生的低秩更新，并与基础�
 群体级路由进一步评估各方面下不同群体专家团队对当前用户及 Query 的适用程度。
 最终，通过组合两级路由权重，实现跨偏好方面与用户群体的个性化专家组合与知识整合。
 
-具体而言，对于用户 $u$，我们利用第 \ref{sec:aspect_discovery} 节提取的方面级偏好表示 $\{z_u^a\}_{a\in\mathcal A_u}$ 表征其个体偏好，其中 $\mathcal A_u=\{a\in\mathcal A^*\mid q_u^a>0\}$ 表示该用户具有有效偏好证据的方面。对于当前 Query $q$，通过输入编码器得到语义表示 $h_q=\operatorname{QueryEncoder}(q)$。在路由时对无效方面进行掩码，不使其参与权重归一化；若 $\mathcal A_u$ 为空，则退化为不使用偏好专家的基础模型生成。
+具体而言，对于用户 $u$，我们利用第 \ref{sec:aspect_discovery} 节提取的方面级偏好表示 $\{z_u^a\}_{a\in\mathcal A^*}$ 表征其个体偏好。对于当前 Query $q$，通过输入编码器得到语义表示 $h_q=\operatorname{QueryEncoder}(q)$。
 首先，在方面级路由中，结合用户在偏好方面 $a$ 下的偏好表示与当前输入表示，计算该方面的参与权重：
 \begin{equation}
 \gamma_u^a(q)
 =
-\operatorname{Softmax}_{a\in\mathcal A_u}
+\operatorname{Softmax}_{a\in\mathcal A^*}
 \left(
 f_{\mathrm{aspect}}(z_u^a,h_q)
 \right),
@@ -498,11 +497,11 @@ c_k^a=
 \right).
 \end{equation}
 
-其中，$c_k^a$ 表示根据第 \ref{sec:aspect_selection} 节的有效用户聚类结果计算的固定群体原型。结合用户偏好、当前输入及群体原型，计算群体级参与权重：
+其中，$c_k^a$ 表示根据第 \ref{sec:aspect_selection} 节的用户群体划分结果计算的固定群体原型。结合用户偏好、当前输入及群体原型，计算群体级参与权重：
 \begin{equation}
 \beta_{u,k}^a(q)
 =
-\operatorname{Softmax}_{k=1,\ldots,K_a}
+\operatorname{Softmax}_{k=1,\ldots,K}
 \left(
 f_{\mathrm{group}}(z_u^a,h_q,c_k^a)
 \right),
@@ -518,14 +517,16 @@ f_{\mathrm{group}}(z_u^a,h_q,c_k^a)
 \gamma_u^a(q)\beta_{u,k}^a(q).
 \end{equation}
 
+由于两级路由权重分别经过 Softmax 归一化，最终组合权重满足 $\sum_{a\in\mathcal A^*}\sum_{k=1}^{K}\alpha_{u,k}^a(q)=1$，从而实现不同偏好方面与群体专家团队之间的统一权重分配。
+
 记该线性层的隐藏状态输入为 $X$，群体 $\mathcal G_k^a$ 的专家团队对 $X$ 产生的增量输出为 $\Delta h_k^a(X)$，则该层的个性化输出表示为：
 
 \begin{equation}
 h_u(X;q)
 =
 XW_0+
-\sum_{a\in\mathcal A_u}
-\sum_{k=1}^{K_a}
+\sum_{a\in\mathcal A^*}
+\sum_{k=1}^{K}
 \alpha_{u,k}^a(q)\Delta h_k^a(X),
 \end{equation}
 
@@ -534,7 +535,7 @@ XW_0+
 
 在实际训练中，我们采用两阶段训练策略，将群体知识学习与个性化专家组合解耦。
 第一阶段，冻结基础语言模型参数，利用各偏好群体的历史交互数据分别训练对应的专家团队，以学习群体内部的共享知识与个体差异。
-第二阶段，冻结基础语言模型及所有群体专家团队，仅通过监督微调优化层次化路由器，使其能够根据用户偏好与当前 Query，动态分配不同偏好方面及其对应群体专家团队的组合权重。两个阶段均采用标准的自回归监督训练目标；构建用户偏好条件时，仅使用当前目标回答之前可用的历史交互，避免目标信息泄漏。
+第二阶段，冻结基础语言模型及所有群体专家团队，仅通过监督微调优化层次化路由器，使其能够根据用户偏好与当前 Query，动态分配不同偏好方面及其对应群体专家团队的组合权重。
 
 \section{Experiments}
 
