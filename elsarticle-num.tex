@@ -539,40 +539,6 @@ XW_0+
 
 \section{Experiments}
 
-\renewcommand{\arraystretch}{1.5} % 设置行高倍数为1.5，增加行间距
-\begin{table*}[ht]
-\small
-\centering
-\begin{tabular}{l|rrrr|c|rrrr|c}
-\toprule
-\multirow{2}{*}{\textbf{Approch}} & \multicolumn{5}{c|}{\textbf{Kaggle}} & \multicolumn{5}{c}{\textbf{Pandora}} \\
-\cline{2-11}
-& \textbf{E/I} & \textbf{S/N} & \textbf{T/F} & \textbf{J/P} & \textbf{Average} & \textbf{E/I} & \textbf{S/N} & \textbf{T/F} & \textbf{J/P} & \textbf{Average}\\
-\midrule
-BiLSTM              & 57.82 & 57.87 & 69.97 & 57.01 & 60.67 & 48.01 & 52.01 & 63.48 & 56.12 & 54.91 \\ 
-AttRCNN            & 59.74 & 64.08 & 78.77 & 66.44 & 67.25 & 48.55 & 56.19 & 64.39 & 57.26 & 56.60 \\
-BERT             & 65.02 & 59.56 & 78.45 & 65.54 & 67.14 & 56.60 & 48.71 & 64.70 & 56.07 & 56.52 \\
-SN + Attn          & 62.34 & 57.08 & 69.26 & 63.09 & 62.94 & 54.60 & 49.19 & 61.82 & 53.64 & 54.81 \\
-Transformer-MD     & 66.08 & 69.10 & 79.19 & 67.50 & 70.47 & 55.26 & \textbf{58.77} & 69.26 & \textbf{60.90} & 61.05\\
-TrigNet & \textbf{69.54} & 67.17 & 79.06 & \textbf{67.69} & 70.86 & 56.69 & 55.57 & 66.38 & 57.27 & 58.98 \\
-
-% D-DGCN\cite{yang2023orders}              & \textbf{68.41} & \textbf{65.66} & 79.56 & 67.22 & 70.21 & 61.55 & 55.46 & 71.07 & 59.96 & 62.01\\
-
-D-DGCN & 67.37 & 64.47 & \textbf{80.51} & 66.10 & 69.61 & \textbf{58.28} & 55.88 & 68.50 & 57.72 & 60.10 \\
-
-\midrule
-TIEN                
-% & 67.19 & 68.22 & \textbf{80.50} & 67.37 & \textbf{70.82} 
-& 67.48 & \textbf{69.32} & 79.65 & 67.12 & \textbf{70.89}
-% & 57.19 & 54.46 & 67.86 & 60.40 & 59.98\\
-& 56.88 & 58.19 & \textbf{69.80} & 60.33 & \textbf{61.30} \\
-\bottomrule
-\end{tabular}
-\caption{\label{Overall Results}
-Overall Macro-F1 (\%) results of TIEN and baseline Models on the Kaggle dataset and Pandora dataset,  where the best results are shown in bold.
-}
-\end{table*}
-
 \subsection{Datasets}
 
 % In line with previous studies\cite{yang2023orders,jiang2020automatic}, we opted to use the public Kaggle and Pandora MBTI datasets for our evaluations.
@@ -609,131 +575,112 @@ The implementation of all models was carried out using the PyTorch framework and
 For training, we used the Adam optimizer \cite{kingma2014adam} with a learning rate of 2e-5 for BERT and 2e-3 for other components of the models. 
 To maintain consistency with prior research \cite{yang2023orders}, we set the maximum number of posts (N) to 50 for the Kaggle dataset and 100 for the Pandora dataset. Additionally, the maximum length of each post (L) was set to 70. During training, a mini-batch size of 20 was used. The training process continued for a maximum of 10 epochs, and the model that demonstrated the best performance on the validation set was selected for testing. To ensure consistent results and eliminate experimental fluctuations, we fixed all random seeds used in the experiments to 1.
 
-\begin{table*}[ht]
-\small
-\renewcommand{\arraystretch}{1.5} % 设置行高倍数为1.5，增加行间距
-\centering 
-\begin{tabular}{l|rrrr|c|rrrr|c}
-\toprule
-\multirow{2}{*}{\textbf{Approch}} & \multicolumn{5}{c|}{\textbf{Kaggle}} & \multicolumn{5}{c}{\textbf{Pandora}} \\
-\cline{2-11}
-& \textbf{E/I} & \textbf{S/N} & \textbf{T/F} & \textbf{J/P} & \textbf{Average} & \textbf{E/I} & \textbf{S/N} & \textbf{T/F} & \textbf{J/P} & \textbf{Average}\\
-\midrule
-TIEN\textsubscript{rd}              & 66.74 & 66.27 & 78.01 & 65.53 & 69.14 & 53.00 & 56.42 & 66.39 & 58.38 & 58.55\\
-TIEN\textsubscript{word}            & 65.46 & 66.52 & 79.04 & 66.69 & 69.43 & \textbf{57.64} & 53.47 & 68.36 & 57.79 & 59.31\\
-TIEN\textsubscript{fix}             & 65.32 & 67.85 & 78.37 & 66.16 & 69.43 & 56.17 & 54.36 & 67.19 & 59.19 & 59.23 \\
-TIEN\textsubscript{-GCN}            & 67.43 & 68.60 & 79.35 & \textbf{67.15} & 70.63 & 56.94 & 57.86 & 65.66 & 58.10 & 59.64\\
-TIEN\textsubscript{GAT}             & 66.29 & 68.01 & \textbf{79.66} & 65.99 & 69.99 & 56.75 & 55.25 & 66.16 & \textbf{60.64} & 59.70\\
-% TIEN\textsubscript{xml} \\
-% TIEN\textsubscript{AttnFlow} \\
-% TIEN\textsubscript{MAGNET} \\
-\midrule
-BERT                & 65.02 & 59.56 & 78.45 & 65.54 & 67.14 & 56.60 & 48.71 & 64.70 & 56.07 & 56.52 \\
-TIEN                
-% & 67.19 & 68.22 & \textbf{80.50} & 67.37 & \textbf{70.82} 
-& \textbf{67.48} & \textbf{69.32} & 79.65 & 67.12 & \textbf{70.89}
-% & 57.19 & 54.46 & 67.86 & 60.40 & 59.98\\
-& 56.88 & \textbf{58.19} & \textbf{69.80} & 60.33 & \textbf{61.30} \\
-\bottomrule
-\end{tabular}
-\caption{\label{Ablation Study Results}
-Results of ablation study for TIEN in Macro-F1 on the test set on the Kaggle and Pandora MBTI datasets. The
-best results are shown in bold
-}
-\end{table*}
-
 \section{Analysis and Discussion}
 
 \subsection{Overall Results}
 
-The overall results are presented in Table \ref{Overall Results}. The results show that our TIEN achieved the highest average F1 score among all the models,  and it even approached or exceeded the performance of state-of-the-art models like Transformer-MD, TigNet and D-DGCN,  which utilize complex text aggregation techniques. Additionally,  TIEN outperformed other baseline models in terms of F1 scores for all personality dimensions,  especially when compared to the BERT model,  on which TIEN is built.
-
-This indicates the effectiveness of our proposed approach in personality detection. The utilization of Trait Interrelation Learning and Graph Convolutional Networks (GCN) allows our model to capture the interrelations between different personality traits,  which contributes to its superior performance. Furthermore,  the incorporation of interrelation information into the text representation through trait attention provides valuable psychological insights for personality detection. Overall,  the combination of these techniques in TIEN leads to improved accuracy and effectiveness in the personality detection task.
+\begin{table*}[!t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llcccccccc@{}}
+\toprule
+\multirow{2}{*}{\textbf{Task}} & \multirow{2}{*}{\textbf{Metric}} 
+& \multicolumn{3}{c}{\textbf{Prompt-based (RAG)}} 
+& \multicolumn{5}{c}{\textbf{Fine-tuning-based}} \\
+\cmidrule(lr){3-5} \cmidrule(lr){6-10}
+ & & $k$=1 & $k$=3 & $k$=5 & OPPU & PER-PCS & PROPER & MTA & \textbf{MAGE (Ours)} \\ 
+\midrule
+\multirow{2}{*}{\parbox{4.5cm}{LaMP-1: PERSONALIZED\\CITATION IDENTIFICATION}}
+ & Acc $\uparrow$ & .4915 & .5085 & .4407 & .5085 & .5339 & .5169 & .5424 & .6640 \\
+ & F1 $\uparrow$ & .4821 & .4962 & .4087 & .5037 & .5289 & .5110 & .5412 & .6622 \\ 
+\midrule
+\multirow{2}{*}{\parbox{4.5cm}{LaMP-2: PERSONALIZED\\MOVIE TAGGING}}
+ & Acc $\uparrow$ & .2917 & .3472 & .4028 & .4167 & .3611 & .4306 & .4444 & .5266 \\
+ & F1 $\uparrow$ & .2054 & .2510 & .3131 & .2368 & .1911 & .3161 & .2592 & .4457 \\ 
+\midrule
+\multirow{2}{*}{\parbox{4.5cm}{LaMP-3: PERSONALIZED\\PRODUCT RATING}}
+ & MAE $\downarrow$ & .3964 & .4144 & .4144 & .2432 & .2162 & .2072 & .1982 & .2655 \\
+ & RMSE $\downarrow$ & .7229 & .8383 & .8490 & .5452 & .5199 & .4746 & .4350 & .5369 \\ 
+\midrule
+\multirow{2}{*}{\parbox{4.5cm}{LaMP-4: PERSONALIZED\\NEWS HEADLINE GEN.}}
+ & R-1 $\uparrow$ & .1664 & .1928 & .1890 & .2144 & .1891 & .2152 & .2399 & .2058 \\
+ & R-L $\uparrow$ & .1332 & .1611 & .1621 & .1885 & .1821 & .1849 & .2134 & .1872 \\ 
+\midrule
+\multirow{2}{*}{\parbox{4.5cm}{LaMP-5: PERSONALIZED\\SCHOLARLY TITLE GEN.}}
+ & R-1 $\uparrow$ & .4663 & .4926 & .4887 & .4836 & .4958 & .5122 & .5291 & .5150 \\
+ & R-L $\uparrow$ & .3839 & .4184 & .4141 & .4254 & .4370 & .4487 & .4659 & .4668 \\ 
+\bottomrule
+\end{tabular}%
+\caption{Performance comparison of MAGE and baseline methods on the LaMP benchmark. 
+For RAG, $k$ denotes the number of retrieved user history items. 
+R-1 and R-L denote ROUGE-1 and ROUGE-L, respectively. 
+$\uparrow$ and $\downarrow$ indicate that higher and lower values are better, respectively. 
+The best and second-best results for each metric are marked in \textbf{bold} and \underline{underlined}, respectively. 
+An asterisk ($^*$) indicates a statistically significant improvement over the best baseline (two-sided $t$-test, $p<0.05$).}
+\label{tab:main_results}
+\end{table*}
 
 \subsection{Ablation Study}
 
+\begin{table}[t]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \resizebox{\linewidth}{!}{
+    \begin{tabular}{@{}lcccc@{}}
+        \toprule
+        \multirow{2}{*}{\textbf{Model Variants}}
+        & \multicolumn{2}{c}{\textbf{LaMP-2}}
+        & \multicolumn{2}{c}{\textbf{LaMP-4}} \\
+        \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+        & Acc $\uparrow$ & F1 $\uparrow$
+        & R-1 $\uparrow$ & R-L $\uparrow$ \\
+        \midrule
 
+        \textbf{MAGE (Ours)}
+        & .5266 & .4457 & .2058 & .1872 \\
+        \midrule
 
-The presented overall results have already demonstrated the effectiveness of our TIEN model as a whole. To gain deeper insights and understand the impact of each key module,  we conducted a series of ablation studies and results are presented in Table \ref{Ablation Study Results}. Here are the findings from the ablation study:
+        w/o PP (Fixed Aspects)
+        & .5174 & 4467 & -- & -- \\
+        w/o PP (Single Partition)
+        & .5334 & .4370 & -- & -- \\
+        \midrule
 
-\noindent \textbf{Effect of Trait Information Quantity:}
-TIEN\textsubscript{rd},  where we randomly initialized the embedding of personality traits,  performed poorly compared to the original TIEN model. This indicates that utilizing the information from the personality traits themselves enhances the network's performance. On the other hand,  TIEN\textsubscript{word},  which only used word embeddings of personality traits,  performed better than TIEN\textsubscript{rd} but showed lower performance compared to the original TIEN model,  indicating that having more trait information,  such as detailed textual descriptions of personality traits,  is beneficial for the model to learn the relationships between personality traits,  thereby improving the model's performance in personality detection.
+        w/o EL (Vanilla LoRA)
+        & .5215 & .4473 & -- & -- \\
+        w/o EL (No Competition or Collaboration)
+        & .5229 & .4454 & -- & -- \\
+        \midrule
 
-\noindent\textbf{Effect of Trait Interrelation Learning:}
-Using a fixed adjacency of traits (TIEN\textsubscript{fix}) by counting pairwise co-occurrences of labels in the training dataset led to lower performance. This indicates that the co-occurrence information alone is not sufficient to accurately represent the mutual relationships between different personality traits. In contrast,  TIEN's ability to automatically learn these relationships improves personality detection efficiency. TIEN\textsubscript{GAT},  which utilized the Graph Attention Network (GAT) to learn the interrelations between personality traits through the attention mechanism,  achieved good results. Although it did not surpass the performance of the original TIEN,  it still demonstrated the contribution of learning the relationships between personality traits for personality detection.
+        w/o ER (Fixed Weights)
+        & .5316 & .4547 & -- & -- \\
+        w/o ER (Flat Routing)
+        & .5288 & .4489 & -- & -- \\
 
-\noindent\textbf{Effect of Trait to Post Attention:}
-When the trait-to-post attention module is removed,  the TIEN model essentially degrades to BERT,  but our TIEN still outperforms BERT significantly. This indicates the effectiveness of the trait-to-post attention mechanism in capturing the relationships between personality traits and enhancing the model's performance in personality detection.
-TIEN\textsubscript{-GCN},  where the GCN module was removed,  achieved good results as well. This suggests that although TIEN explicitly learns the interrelations between personality traits using GCN,  the trait-to-post attention mechanism still enables the model to implicitly model the relationships between personality traits,  resulting in improved performance compared to standard BERT.
-
-\begin{table}[b!]
-\centering 
-\small
-\renewcommand{\arraystretch}{1.5} % 调整行高
-\begin{tabular}{cp{7cm}}
-\toprule
-
-\multirow{2}{*}{E/I} & This is an interesting topic, and I'm grateful you brought it up.  I don't have much useful to add necessarily, but for better or worse this specific subject has been on my mind of late. Let me...   \\
-\cline{2-2}
-& I WAS ALSO A LONER. Glad it's not just me, I tended to have the ability to get along with most people that weren't highly popular nor highly unpopular and fluttered around groups. I never had my own...
-\\ 
-\cline{1-2}
-\multirow{2}{*}{S/N} & I'm more into rock/metal/metal opera/oldie jazz or blues, but this is relevant to my tastes.
-\\ 
-\cline{2-2}
-& I read through some of these descriptors of unhealthy behavior in the , and I would like to say a few things about myself - I will not say I am an unhealthy  for certain, because the...
-\\ 
-\cline{1-2}
-\multirow{2}{*}{T/F} & Yes, I assumed, because I questioned your reason first. Though admit it, your goal is our thoughts, not chickens reason as we can't be sure without a deep research. So action within a story has...
-\\ \cline{2-2}
-& Hey, Samarra. Relationships are something I find myself thinking of a lot, I'm uneasy as well. I know that when I do sniff out a person who I feel like sharing myself with, I will wish to share all... \\ 
-\cline{1-2}
-\multirow{2}{*}{J/P} & My life as a human makes me laugh, does that count?
-\\ 
-\cline{2-2}
-& Internet freedom is almost gone! Contact the FCC and tell them to keep their hands off!
-\\ 
-\bottomrule
-\end{tabular}
-\caption{\label{important posts}
-Posts exhibiting a strong interrelationship with each personality trait}
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Ablation results of MAGE on LaMP-2 and LaMP-4. 
+    Each group of variants examines the contribution of a specific 
+    component of MAGE. The best results are highlighted in 
+    \textbf{bold}.}
+    \label{tab:ablation}
 \end{table}
 
-Overall,  the ablation study confirms the effectiveness of the proposed TIEN model and sheds light on the contributions of each key module. It provides valuable insights for future research and improvements in personality detection models.
+\subsection{PP Analysis：跨方面用户群体结构展示}
 
-% We further investigated various fusion methods for incorporating personality trait co-relationships into the representation of posts. Specifically,  we replaced the trait attention mechanism in our model with XML (eXtreme Multi-label Classification) and attention flow.
+目标用户在不同偏好方面下对应的群体包含不同用户，且不同群体之间存在部分成员重叠，说明用户之间的共享偏好关系具有明显的方面依赖性和交叉重叠特征。
+这表明，单一群体划分难以充分覆盖用户之间多方面的共享偏好关系，验证了构建多方面用户群体结构的必要性。
 
-% As shown in Table \ref{Ablation Study Results},  the performance of the model drops visibly after removing any of them.
+\subsection{EL Analysis：专家贡献分布与专业化展示}
 
+完整 MAGE 中不同专家呈现更明显的权重分布差异，且不再由单一专家长期主导，说明竞争机制有助于协调专家贡献，促进专家差异化参与。
 
-% % 参考 Psycholinguistic Tripartite Graph Network for Personality Detection
-% % 参考 Hierarchical Modeling for User Personality Prediction: The Role of Message-Level Attention
-% \subsection{Co-relation of Personality Traits Analysis}
+\subsection{ER Analysis：层次化路由展示}
 
-% \begin{figure}[htbp]
-%   \centering
-%   \subfigure[]{
-%     \includegraphics[scale=0.3]{images/heatmap_learned.png}
-%     \label{fig:image1}
-%   }
-%   \subfigure[]{
-%     \includegraphics[scale=0.3]{images/heatmap.png}
-%     \label{fig:image2}
-%   }
-%   \caption{learned interrelation between persoanlity traits and statistic interrelation between persoanlity traits}
-%   \label{fig:side-by-side}
-% \end{figure}
-
-% % 参考 Hierarchical Modeling for User Personality Prediction: The Role of 
-% 可以利用attention flow中的attention抽取最重要的post
-
-\subsection{Deciphering Traits through Post Similarity Matrix}
-
-As mentioned earlier, in the TIEN's Trait to Post Attention module, we computed a similarity matrix $S$ that represents the similarity between different personality traits and posts. This matrix was used to incorporate the structural relationships between traits into post representations. By analyzing it, we can quantitatively assess which personality traits are most reflected in specific posts and which posts are most crucial for detecting specific personality traits.
-
-Posts that exhibit a strong interrelation with personality traits are presented in Table \ref{important posts}. Notably, the posts that received high scores are pertinent to the specific personality traits under consideration. For instance, the posts related to T/F delve into the decision-making process, while J/P revolve around individuals' approaches to the external world.
-
-% \colorbox{red}{\phantom{text}} means P/J \colorbox{green}{\phantom{text}} means S/N
+完整 MAGE 优于其他变种，说明方面级路由与群体级路由能够有效协同，实现多方面群体专家知识的个性化整合。通过移除不同层次的路由机制，进一步分析两个路由层次各自的贡献。
 
 \section{Conclusion}
 

@@ -1,0 +1,3 @@
+PER-PCS: https://arxiv.org/html/2406.10471v3
+PROPER: https://arxiv.org/html/2503.01303v1
+MTA: https://arxiv.org/html/2511.20072v2
