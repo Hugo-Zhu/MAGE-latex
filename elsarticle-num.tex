@@ -141,6 +141,8 @@
 而基于聚合群体数据训练的单一专家则容易将不同用户的偏好混合在统一的参数表示中，难以充分刻画群体内部的差异化知识。
 因此，充分挖掘用户之间多方面、交叉重叠的共享偏好关系，同时保留群体内部多样化的个体差异，对于构建能够兼顾共享知识与个性化需求的群体偏好专家至关重要。
 
+\input{../G1/G1.tex}
+
 然而，实现这一目标并非易事，主要面临以下三方面挑战。
 （1）多方面共享偏好关系的有效识别。 不同个性化任务涉及的用户偏好方面可能存在差异，预定义的固定偏好方面难以充分覆盖任务相关的用户需求。同时，不同偏好方面可能形成高度相似的用户群体，导致重复捕获相同的共享偏好关系。因此，根据任务特点发现具有区分性的偏好方面，并构建群体质量较高且相互互补的用户划分，对于充分挖掘跨用户共享偏好知识至关重要。
 （2）群体共享知识与个体差异的协同学习。 在建立多方面用户群体后，同一群体内的用户虽然具有相似的方面级偏好，但仍然可能存在不同的知识背景、具体兴趣和个性化需求。仅依赖单一专家容易将多样化的用户偏好混合在统一的参数表示中，而简单增加专家数量又可能导致不同专家学习到重复的知识。因此，在充分利用群体共享数据的基础上，促进多个专家的差异化学习与有效协作，是兼顾群体共享知识和个体差异的关键。
@@ -579,106 +581,28 @@ To maintain consistency with prior research \cite{yang2023orders}, we set the ma
 
 \subsection{Overall Results}
 
-\begin{table*}[!t]
-\centering
-\small
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}llcccccccc@{}}
-\toprule
-\multirow{2}{*}{\textbf{Task}} & \multirow{2}{*}{\textbf{Metric}} 
-& \multicolumn{3}{c}{\textbf{Prompt-based (RAG)}} 
-& \multicolumn{5}{c}{\textbf{Fine-tuning-based}} \\
-\cmidrule(lr){3-5} \cmidrule(lr){6-10}
- & & $k$=1 & $k$=3 & $k$=5 & OPPU & PER-PCS & PROPER & MTA & \textbf{MAGE (Ours)} \\ 
-\midrule
-\multirow{2}{*}{\parbox{4.5cm}{LaMP-1: PERSONALIZED\\CITATION IDENTIFICATION}}
- & Acc $\uparrow$ & .4915 & .5085 & .4407 & .5085 & .5339 & .5169 & .5424 & .6640 \\
- & F1 $\uparrow$ & .4821 & .4962 & .4087 & .5037 & .5289 & .5110 & .5412 & .6622 \\ 
-\midrule
-\multirow{2}{*}{\parbox{4.5cm}{LaMP-2: PERSONALIZED\\MOVIE TAGGING}}
- & Acc $\uparrow$ & .2917 & .3472 & .4028 & .4167 & .3611 & .4306 & .4444 & .5266 \\
- & F1 $\uparrow$ & .2054 & .2510 & .3131 & .2368 & .1911 & .3161 & .2592 & .4457 \\ 
-\midrule
-\multirow{2}{*}{\parbox{4.5cm}{LaMP-3: PERSONALIZED\\PRODUCT RATING}}
- & MAE $\downarrow$ & .3964 & .4144 & .4144 & .2432 & .2162 & .2072 & .1982 & .2655 \\
- & RMSE $\downarrow$ & .7229 & .8383 & .8490 & .5452 & .5199 & .4746 & .4350 & .5369 \\ 
-\midrule
-\multirow{2}{*}{\parbox{4.5cm}{LaMP-4: PERSONALIZED\\NEWS HEADLINE GEN.}}
- & R-1 $\uparrow$ & .1664 & .1928 & .1890 & .2144 & .1891 & .2152 & .2399 & .2058 \\
- & R-L $\uparrow$ & .1332 & .1611 & .1621 & .1885 & .1821 & .1849 & .2134 & .1872 \\ 
-\midrule
-\multirow{2}{*}{\parbox{4.5cm}{LaMP-5: PERSONALIZED\\SCHOLARLY TITLE GEN.}}
- & R-1 $\uparrow$ & .4663 & .4926 & .4887 & .4836 & .4958 & .5122 & .5291 & .5150 \\
- & R-L $\uparrow$ & .3839 & .4184 & .4141 & .4254 & .4370 & .4487 & .4659 & .4668 \\ 
-\bottomrule
-\end{tabular}%
-\caption{Performance comparison of MAGE and baseline methods on the LaMP benchmark. 
-For RAG, $k$ denotes the number of retrieved user history items. 
-R-1 and R-L denote ROUGE-1 and ROUGE-L, respectively. 
-$\uparrow$ and $\downarrow$ indicate that higher and lower values are better, respectively. 
-The best and second-best results for each metric are marked in \textbf{bold} and \underline{underlined}, respectively. 
-An asterisk ($^*$) indicates a statistically significant improvement over the best baseline (two-sided $t$-test, $p<0.05$).}
-\label{tab:main_results}
-\end{table*}
+\input{../T1/T1.tex}
 
 \subsection{Ablation Study}
 
-\begin{table}[t]
-    \centering
-    \small
-    \setlength{\tabcolsep}{4pt}
-    \resizebox{\linewidth}{!}{
-    \begin{tabular}{@{}lcccc@{}}
-        \toprule
-        \multirow{2}{*}{\textbf{Model Variants}}
-        & \multicolumn{2}{c}{\textbf{LaMP-2}}
-        & \multicolumn{2}{c}{\textbf{LaMP-4}} \\
-        \cmidrule(lr){2-3} \cmidrule(lr){4-5}
-        & Acc $\uparrow$ & F1 $\uparrow$
-        & R-1 $\uparrow$ & R-L $\uparrow$ \\
-        \midrule
-
-        \textbf{MAGE (Ours)}
-        & .5266 & .4457 & .2058 & .1872 \\
-        \midrule
-
-        w/o PP (Fixed Aspects)
-        & .5174 & 4467 & -- & -- \\
-        w/o PP (Single Partition)
-        & .5334 & .4370 & -- & -- \\
-        \midrule
-
-        w/o EL (Vanilla LoRA)
-        & .5215 & .4473 & -- & -- \\
-        w/o EL (No Competition or Collaboration)
-        & .5229 & .4454 & -- & -- \\
-        \midrule
-
-        w/o ER (Fixed Weights)
-        & .5316 & .4547 & -- & -- \\
-        w/o ER (Flat Routing)
-        & .5288 & .4489 & -- & -- \\
-
-        \bottomrule
-    \end{tabular}
-    }
-    \caption{Ablation results of MAGE on LaMP-2 and LaMP-4. 
-    Each group of variants examines the contribution of a specific 
-    component of MAGE. The best results are highlighted in 
-    \textbf{bold}.}
-    \label{tab:ablation}
-\end{table}
+\input{../T2/T2.tex}
 
 \subsection{PP Analysis：跨方面用户群体结构展示}
+
+\input{../T3/T3.tex}
 
 目标用户在不同偏好方面下对应的群体包含不同用户，且不同群体之间存在部分成员重叠，说明用户之间的共享偏好关系具有明显的方面依赖性和交叉重叠特征。
 这表明，单一群体划分难以充分覆盖用户之间多方面的共享偏好关系，验证了构建多方面用户群体结构的必要性。
 
 \subsection{EL Analysis：专家贡献分布与专业化展示}
 
+\input{../T4/T4.tex}
+
 完整 MAGE 中不同专家呈现更明显的权重分布差异，且不再由单一专家长期主导，说明竞争机制有助于协调专家贡献，促进专家差异化参与。
 
 \subsection{ER Analysis：层次化路由展示}
+
+\input{../T5/T5.tex}
 
 完整 MAGE 优于其他变种，说明方面级路由与群体级路由能够有效协同，实现多方面群体专家知识的个性化整合。通过移除不同层次的路由机制，进一步分析两个路由层次各自的贡献。
 
